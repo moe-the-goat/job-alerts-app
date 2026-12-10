@@ -31,23 +31,27 @@ export function AnalyticsView({ data }: { data: AdminAnalytics }) {
       <GroupHeader title="Activity" />
 
       <Card title="Runs today">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-7">
           <Stat label="Runs today" value={runs.today.total} />
           <Stat label="Success" value={runs.today.success} tone="success" />
           <Stat label="Failed" value={runs.today.failed} tone={runs.today.failed > 0 ? "danger" : undefined} />
           <Stat label="Running" value={runs.today.running} />
           <Stat label="Jobs approved today" value={runs.jobsApprovedToday} />
+          <Stat label="Review leads today" value={runs.reviewLeadsToday} />
           <Stat label="Scraped today" value={runs.scrapedToday} />
         </div>
         {runs.perUserLatest.length > 0 && (
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-[12.5px]">
+              <caption className="py-2 text-left font-medium text-[var(--text-primary)]">Latest runs by user</caption>
               <thead>
                 <tr className="text-left text-[var(--text-tertiary)]">
                   <th className="py-1.5 pr-3 font-medium">User</th>
                   <th className="py-1.5 pr-3 font-medium">Last run</th>
                   <th className="py-1.5 pr-3 font-medium">When</th>
                   <th className="py-1.5 pr-3 font-medium">Approved</th>
+                  <th className="py-1.5 pr-3 font-medium">Review leads</th>
+                  <th className="py-1.5 pr-3 font-medium">Email</th>
                   <th className="py-1.5 pr-3 font-medium">Actions</th>
                 </tr>
               </thead>
@@ -82,6 +86,8 @@ export function AnalyticsView({ data }: { data: AdminAnalytics }) {
                     </td>
                     <td className="py-1.5 pr-3 text-[var(--text-tertiary)]">{fmtTime(r.startedAt)}</td>
                     <td className="py-1.5 pr-3 tabular-nums text-[var(--text-secondary)]">{r.approved}</td>
+                    <td className="py-1.5 pr-3 tabular-nums text-[var(--text-secondary)]">{r.reviewLeads}</td>
+                    <td className="py-1.5 pr-3 capitalize text-[var(--text-secondary)]">{r.emailStatus === "none" ? "No email" : (r.emailStatus ?? "—")}</td>
                     <td className="py-1.5 pr-3">
                       <UserActions
                         userId={r.userId}

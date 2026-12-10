@@ -40,6 +40,7 @@ export interface UserStats {
 export interface RunStats {
   today: { total: number; success: number; failed: number; running: number; skipped: number };
   jobsApprovedToday: number;
+  reviewLeadsToday: number;
   scrapedToday: number;
   perUserLatest: {
     userId: string;
@@ -47,6 +48,8 @@ export interface RunStats {
     status: string;
     startedAt: string;
     approved: number;
+    reviewLeads: number;
+    emailStatus: string | null;
     error: string | null;
     isActive: boolean;
     isWhitelisted: boolean;
@@ -67,10 +70,9 @@ export interface HealthStats {
   // Runs stuck in 'running' with no ended_at, started over STALL_MINUTES ago —
   // the worker almost certainly died mid-run.
   stalled: { userId: string; email: string; startedAt: string; runId: number }[];
-  // Failed runs grouped by a normalized error signature, most common first.
-  errorGroups: { signature: string; count: number; sample: string }[];
-  // Onboarded + active users whose most recent run delivered zero approved jobs
-  // — the pipeline "succeeded" but gave them nothing.
+  currentFailedUsers: number;
+  errorGroups: { signature: string; count: number; current: number; sample: string }[];
+  // Active users whose latest successful run saved no matches or leads.
   zeroResultUsers: { userId: string; email: string; startedAt: string }[];
   // Whitelisted + active users overdue for a run (next_run_at well in the past)
   // or who have never had a run at all.
@@ -211,7 +213,7 @@ const EMPTY_TRENDS: TrendStats = {
 };
 
 const EMPTY: AdminAnalytics = {
-  health: { stalled: [], errorGroups: [], zeroResultUsers: [], overdueUsers: [], emailFailures: [] },
+  health: { stalled: [], currentFailedUsers: 0, errorGroups: [], zeroResultUsers: [], overdueUsers: [], emailFailures: [] },
   users: {
     total: 0,
     whitelisted: 0,
@@ -224,7 +226,7 @@ const EMPTY: AdminAnalytics = {
   },
   runs: {
     today: { total: 0, success: 0, failed: 0, running: 0, skipped: 0 },
-    jobsApprovedToday: 0,
+    jobsApprovedToday: 0, reviewLeadsToday: 0,
     scrapedToday: 0,
     perUserLatest: [],
   },
@@ -372,6 +374,7 @@ export async function loadAdminAnalytics(): Promise<AdminAnalytics> {
     else if (r.status === "running") out.runs.today.running += 1;
     else if (r.status === "skipped") out.runs.today.skipped += 1;
     out.runs.jobsApprovedToday += r.approved ?? 0;
+    out.runs.reviewLeadsToday += r.lower_ranked ?? 0;
     out.runs.scrapedToday += r.scraped ?? 0;
   }
   // Latest run per user (runs already sorted desc by started_at).
@@ -387,6 +390,8 @@ export async function loadAdminAnalytics(): Promise<AdminAnalytics> {
       status: r.status,
       startedAt: r.started_at,
       approved: r.approved ?? 0,
+      reviewLeads: r.lower_ranked ?? 0,
+      emailStatus: r.email_status ?? null,
       error: r.error,
       isActive: activeById.get(r.user_id) ?? true,
       isWhitelisted: whitelistById.get(r.user_id) ?? false,
@@ -453,18 +458,23 @@ export async function loadAdminAnalytics(): Promise<AdminAnalytics> {
     });
   }
 
-  // 2. Failed runs grouped by a normalized error signature.
-  const errorMap = new Map<string, { count: number; sample: string }>();
+  // Only a user’s latest failed run counts toward current health.
+  const errorMap = new Map<string, { count: number; current: number; sample: string }>();
   for (const r of runs) {
-    if (r.status !== "failed" || !r.error) continue;
-    const sig = errorSignature(r.error);
-    const e = errorMap.get(sig) ?? { count: 0, sample: r.error };
+    if (r.status !== "failed") continue;
+    const sample = r.error || "No error details recorded";
+    const sig = errorSignature(sample);
+    const e = errorMap.get(sig) ?? { count: 0, current: 0, sample };
     e.count += 1;
+    if (latestRunByUser.get(r.user_id)?.id === r.id) {
+      e.current += 1;
+      out.health.currentFailedUsers += 1;
+    }
     errorMap.set(sig, e);
   }
   out.health.errorGroups = [...errorMap.entries()]
-    .map(([signature, { count, sample }]) => ({ signature, count, sample: sample.slice(0, 140) }))
-    .sort((a, b) => b.count - a.count)
+    .map(([signature, { count, current, sample }]) => ({ signature, count, current, sample: sample.slice(0, 140) }))
+    .sort((a, b) => b.current - a.current || b.count - a.count)
     .slice(0, 8);
 
   // The set of onboarded + active users — the only ones we expect to deliver
@@ -480,11 +490,11 @@ export async function loadAdminAnalytics(): Promise<AdminAnalytics> {
       .map((p) => p.user_id),
   );
 
-  // 3. Zero-result users — onboarded+active, last run succeeded with 0 approved.
+  // 3. Zero-result users — count both kinds of saved results.
   for (const userId of onboardedActive) {
     const last = latestRunByUser.get(userId);
     if (!last || last.status !== "success") continue;
-    if ((last.approved ?? 0) > 0) continue;
+    if ((last.approved ?? 0) > 0 || (last.lower_ranked ?? 0) > 0) continue;
     out.health.zeroResultUsers.push({
       userId,
       email: label(userId),
@@ -511,11 +521,9 @@ export async function loadAdminAnalytics(): Promise<AdminAnalytics> {
   }
   out.health.overdueUsers.sort((a, b) => (a.since ?? "").localeCompare(b.since ?? ""));
 
-  // 5. Email failures — runs whose email send failed (Tier D). The run row knows
-  //    the outcome; surface today's failures so SMTP problems are visible (a run
-  //    can be "success" while the user got no email). Keep the most recent.
-  out.health.emailFailures = runs
-    .filter((r) => r.email_status === "failed" && jeruDay(r.started_at) === todayJeru)
+  // The latest delivery outcome remains visible across local midnight.
+  out.health.emailFailures = [...latestRunByUser.values()]
+    .filter((r) => r.email_status === "failed")
     .slice(0, 12)
     .map((r) => ({
       userId: r.user_id,

@@ -110,7 +110,7 @@ export function StatsStrip({ lastRun, nextRunAt, pendingDispatchAt }: StatsStrip
             <Metric label="Filtered" value={lastRun.filtered} />
             <Metric label="Evaluated" value={lastRun.ai_evaluated} />
             <Metric label="Approved" value={lastRun.approved} accent />
-            <Metric label="Lower ranked" value={lastRun.lower_ranked} />
+            <Metric label="Review leads" value={lastRun.lower_ranked} />
           </dl>
         )}
 

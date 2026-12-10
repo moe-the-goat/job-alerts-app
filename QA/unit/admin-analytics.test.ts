@@ -109,7 +109,7 @@ beforeEach(() => {
       { id: 4, user_id: "u2", status: "running", started_at: OLD, ended_at: null, scraped: 0, filtered: 0, ai_evaluated: 0, approved: 0, lower_ranked: 0, error: null, run_trigger: "scheduled" },
       // Another failure with the same SMTP signature → groups with run 3.
       { id: 5, user_id: "u1", status: "failed", started_at: OLD, ended_at: OLD, scraped: 0, filtered: 0, ai_evaluated: 0, approved: 0, lower_ranked: 0, error: "SMTP 535 password not accepted", run_trigger: "scheduled" },
-      // u4's latest run succeeded but delivered nothing → zero-result.
+      // u4's latest run saved review leads and sent an email.
       { id: 6, user_id: "u4", status: "success", started_at: TODAY, ended_at: TODAY, scraped: 80, filtered: 30, ai_evaluated: 15, approved: 0, lower_ranked: 4, error: null, run_trigger: "scheduled", email_status: "sent" },
     ],
     feedback: [
@@ -318,10 +318,24 @@ describe("loadAdminAnalytics — health", () => {
     const a = await loadAdminAnalytics();
     const smtp = a.health.errorGroups.find((g) => g.signature === "Email / SMTP auth");
     // runs 3 ("smtp 535 ...") and 5 ("SMTP 535 ...") collapse into one group.
-    expect(smtp?.count).toBe(2);
+    expect(smtp).toMatchObject({ count: 2, current: 1 });
+    expect(a.health.currentFailedUsers).toBe(1);
   });
 
-  it("flags onboarded+active users whose last run delivered nothing", async () => {
+  it("reports lead-only runs as results and keeps email delivery separate", async () => {
+    const a = await loadAdminAnalytics();
+    expect(a.health.zeroResultUsers.some((u) => u.userId === "u4")).toBe(false);
+    expect(a.runs.perUserLatest.find((u) => u.userId === "u4")).toMatchObject({
+      approved: 0,
+      reviewLeads: 4,
+      emailStatus: "sent",
+    });
+    expect(a.runs.reviewLeadsToday).toBe(12);
+  });
+
+  it("flags a successful run with zero approved matches and zero saved leads", async () => {
+    const leadRun = tables.runs[5] as { lower_ranked: number };
+    leadRun.lower_ranked = 0;
     const a = await loadAdminAnalytics();
     const dan = a.health.zeroResultUsers.find((u) => u.email === "dan@x.co");
     expect(dan).toBeTruthy();
@@ -344,7 +358,7 @@ describe("loadAdminAnalytics — health", () => {
     expect(a.health.overdueUsers.some((u) => u.email === "bob@x.co")).toBe(false);
   });
 
-  it("flags today's email send failures (Tier D)", async () => {
+  it("flags the latest email send failures independently of run success", async () => {
     const a = await loadAdminAnalytics();
     // Run 1 (u1, today) succeeded but its email failed.
     expect(a.health.emailFailures).toHaveLength(1);

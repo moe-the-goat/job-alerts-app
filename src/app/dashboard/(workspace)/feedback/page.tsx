@@ -48,20 +48,20 @@ export default async function FeedbackTab({ searchParams }: FeedbackPageProps) {
     );
   }
 
-  if (activeRun.status === "success" && activeRun.approved === 0) {
-    return (
-      <ZeroApprovedState
-        runs={runs}
-        activeRun={activeRun}
-      />
-    );
-  }
-
   const jobs = await loadJobsForRun(state.user.id, activeRun.id);
+  if (jobs.length === 0) {
+    return <EmptyRunState runs={runs} activeRun={activeRun} />;
+  }
+  const reviewCount = jobs.filter((job) => job.reviewLead).length;
 
   return (
     <div className="space-y-5">
-      <FeedbackHeader runs={runs} activeRun={activeRun} jobCount={jobs.length} />
+      <FeedbackHeader
+        runs={runs}
+        activeRun={activeRun}
+        approved={jobs.length - reviewCount}
+        reviewCount={reviewCount}
+      />
       <ResultsGrid jobs={jobs} />
     </div>
   );
@@ -70,21 +70,22 @@ export default async function FeedbackTab({ searchParams }: FeedbackPageProps) {
 function FeedbackHeader({
   runs,
   activeRun,
-  jobCount,
+  approved,
+  reviewCount,
 }: {
   runs: RunSummary[];
   activeRun: RunSummary;
-  jobCount: number;
+  approved: number;
+  reviewCount: number;
 }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-3">
       <div>
         <h2 className="text-[20px] font-semibold tracking-tight text-[var(--text-primary)]">
-          {isToday(activeRun.started_at) ? "Today's picks" : "Run picks"}
+          Run results
         </h2>
         <p className="mt-0.5 text-[12.5px] text-[var(--text-tertiary)]">
-          {jobCount} job{jobCount === 1 ? "" : "s"} scored against your CV ·
-          react to tune tomorrow.
+          {approved} approved · {reviewCount} review {reviewCount === 1 ? "lead" : "leads"}
         </p>
       </div>
       <RunPicker runs={runs} activeRunId={activeRun.id} />
@@ -109,7 +110,7 @@ function EmptyState({ frequencyHours }: { frequencyHours: number | null }) {
   );
 }
 
-function ZeroApprovedState({
+function EmptyRunState({
   runs,
   activeRun,
 }: {
@@ -120,14 +121,13 @@ function ZeroApprovedState({
     <div className="space-y-5">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h2 className="text-[17px] font-semibold tracking-tight text-[var(--text-primary)]">
-          No picks this run
+          No results this run
         </h2>
         <RunPicker runs={runs} activeRunId={activeRun.id} />
       </div>
       <div className="rounded-xl border border-dashed border-[var(--border-muted)] bg-[var(--bg-elevated)]/30 px-6 py-10 text-center">
         <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-          The run finished, but nothing cleared the AI verdict bar. This
-          happens on quiet days — try a previous run from the picker, or widen
+          This run saved no approved matches or review leads. Try a previous run from the picker, or widen
           your search terms in{" "}
           <a
             href="/preferences"
@@ -153,7 +153,7 @@ function FailedState({
     <div className="space-y-5">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h2 className="text-[17px] font-semibold tracking-tight text-[var(--text-primary)]">
-          Last run failed
+          Run failed
         </h2>
         <RunPicker runs={runs} activeRunId={activeRun.id} />
       </div>
@@ -224,14 +224,4 @@ function cadenceLabel(hours: number | null): string {
     default:
       return "scoring jobs on your schedule";
   }
-}
-
-function isToday(iso: string): boolean {
-  const d = new Date(iso);
-  const now = new Date();
-  return (
-    d.getFullYear() === now.getFullYear() &&
-    d.getMonth() === now.getMonth() &&
-    d.getDate() === now.getDate()
-  );
 }

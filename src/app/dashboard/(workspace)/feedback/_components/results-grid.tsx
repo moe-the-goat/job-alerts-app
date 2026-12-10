@@ -268,7 +268,12 @@ export function ResultsGrid({ jobs }: ResultsGridProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [jobs, focusedId, fullScreen, sendFeedback]);
 
-  const sections = groupByOrigin(jobs);
+  const reviewLeads = jobs.filter((job) => job.reviewLead);
+  const sections = groupByOrigin(jobs.filter((job) => !job.reviewLead))
+    .filter((section) => section.jobs.length > 0);
+  if (reviewLeads.length > 0) {
+    sections.push({ label: "Review leads", icon: null, jobs: reviewLeads });
+  }
 
   return (
     <div
@@ -317,6 +322,11 @@ export function ResultsGrid({ jobs }: ResultsGridProps) {
             </span>
           </header>
 
+          {section.label === "Review leads" && (
+            <p className="mb-2 text-[12px] text-[var(--text-secondary)]">
+              Check the hiring requirements and any gaps before applying.
+            </p>
+          )}
           <div className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
             {/* Mono column header — the instrument-cluster label row (1e). */}
             <div className="hidden grid-cols-[auto_minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,0.9fr)_auto] items-center gap-x-3 border-b border-[var(--border-subtle)] px-2 py-2 font-mono text-[10px] uppercase tracking-wider text-[var(--text-tertiary)] @[680px]:grid">
@@ -477,6 +487,11 @@ const Row = React.memo(function Row({
           </span>
 
           <RowMenuButton items={menuItems} />
+          {job.reviewLead && job.ai_verdict && (
+            <p className="col-start-2 col-end-[-1] mt-1 line-clamp-2 text-[12px] text-[var(--text-secondary)]">
+              {job.ai_verdict.split("\n", 1)[0]}
+            </p>
+          )}
         </div>
 
         {error && (
@@ -540,10 +555,10 @@ function RowDetail({
   // the confirm dialog.
   const lastReaction = verdict !== "block_company" ? verdict : null;
 
-  function reactWithNote(type: FeedbackType) {
-    const trimmed = note.trim();
+  function reactWithNote(type: FeedbackType, reason?: string) {
+    const trimmed = [reason, note.trim()].filter(Boolean).join(". ").slice(0, MAX_NOTE_LENGTH);
     const result = onAction(type, trimmed.length > 0 ? trimmed : null);
-    if (trimmed.length > 0) {
+    if (note.trim().length > 0) {
       Promise.resolve(result).then((ok) => {
         if (ok !== false) setNoteSaved(true);
       });
@@ -585,7 +600,7 @@ function RowDetail({
         {job.ai_verdict ? (
           <div className="rounded-lg bg-[var(--bg-elevated)]/70 p-3 shadow-[var(--shadow-recessed)]">
             <p className="mb-1.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--highlight-600)]">
-              Why the AI picked it
+              {job.reviewLead ? "What to check" : "Why the AI picked it"}
             </p>
             <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
               {job.ai_verdict}
@@ -594,8 +609,7 @@ function RowDetail({
         ) : (
           <div className="rounded-lg bg-[var(--bg-elevated)]/70 p-3 shadow-[var(--shadow-recessed)]">
             <p className="text-[12px] text-[var(--text-tertiary)]">
-              This row wasn&apos;t individually AI-reviewed — it cleared the
-              similarity pre-screen only.
+              The original run did not save the reason for this lead. Check the posting for eligibility and requirements.
             </p>
           </div>
         )}
@@ -664,6 +678,23 @@ function RowDetail({
           })}
         </div>
       </div>
+
+      {job.reviewLead && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span className="text-[var(--text-secondary)]">Flag a mismatch</span>
+          {["Degree requirement", "Role mismatch"].map((reason) => (
+            <button
+              key={reason}
+              type="button"
+              disabled={pending !== null}
+              onClick={() => reactWithNote("not_relevant", reason)}
+              className="rounded-md border border-[var(--border-muted)] px-2 py-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:opacity-50"
+            >
+              {reason}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Optional free-text note — same idea as the email feedback page: kept
           behind a toggle so the one-click path is untouched. The note rides
