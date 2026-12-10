@@ -18,7 +18,7 @@ export function Sidebar({ state }: SidebarProps) {
       <Section title="Quick actions">
         <RunControls
           runsUsedToday={state.runsUsedToday}
-          maxRunsPerDay={state.maxRunsPerDay}
+          maxRunsPerDay={isAdmin ? null : state.maxRunsPerDay}
           lastRunStatus={state.lastRun?.status ?? null}
           nextRunAt={state.nextRunAt}
           pendingDispatchAt={state.pendingDispatchAt}

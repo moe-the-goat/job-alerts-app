@@ -54,6 +54,16 @@ describe("<RunControls />", () => {
     expect(btn).toBeDisabled();
   });
 
+  it("keeps Run now available past the regular cap for an admin", () => {
+    renderControls({ runsUsedToday: 5, maxRunsPerDay: null });
+    const button = screen.getByRole("button", { name: /Run now/ });
+    expect(button).toBeEnabled();
+    expect(screen.getByText("unlimited")).toBeInTheDocument();
+    fireEvent.click(button);
+    const dialog = screen.getByRole("dialog", { name: "Run now" });
+    expect(within(dialog).getByText(/no daily limit/i)).toBeInTheDocument();
+  });
+
   it("disables Run now and shows 'running' while a run is in flight", () => {
     renderControls({ lastRunStatus: "running" });
     const btn = screen.getByRole("button", { name: /Run now/ });

@@ -32,11 +32,13 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
   process.env.GH_DISPATCH_TOKEN = "ghp_test_token";
+  vi.stubEnv("ADMIN_USER_ID", "another-account");
   getUserMock.mockResolvedValue({ data: { user: { id: USER } } });
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   delete process.env.GH_DISPATCH_TOKEN;
 });
 
@@ -127,10 +129,35 @@ describe("triggerManualRunAction", () => {
   });
 
   it("rejects when the daily budget is exhausted (no dispatch)", async () => {
+    getUserMock.mockResolvedValue({ data: { user: { id: USER, user_metadata: { is_admin: true } } } });
     rpcMock.mockResolvedValue({ data: 2, error: null });
     const res = await triggerManualRunAction();
     expect(res.ok).toBe(false);
     expect(res.error).toMatch(/all 2/i);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("dispatches an admin self-run even after the daily cap", async () => {
+    vi.stubEnv("ADMIN_USER_ID", USER);
+    rpcMock.mockResolvedValue({ data: 5, error: null });
+    wireSupabase("success");
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+
+    expect((await triggerManualRunAction()).ok).toBe(true);
+    expect(rpcMock).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).inputs).toMatchObject({
+      user_id: USER,
+      manual: "true",
+      admin_override: "true",
+    });
+  });
+
+  it("keeps the atomic dispatch guard for an admin", async () => {
+    vi.stubEnv("ADMIN_USER_ID", USER);
+    wireSupabase("success", { claimWon: false });
+
+    expect((await triggerManualRunAction()).ok).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -201,6 +228,7 @@ describe("triggerManualRunAction", () => {
     expect(init.headers.Authorization).toBe("Bearer ghp_test_token");
     const body = JSON.parse(init.body);
     expect(body.ref).toBe("main");
+    expect(body.inputs).not.toHaveProperty("admin_override");
     expect(body.inputs).toMatchObject({
       dry_run: "false",
       user_id: USER,
