@@ -21,7 +21,7 @@ const APPROX_RUN_MINUTES = "35–40";
 
 interface RunControlsProps {
   runsUsedToday: number;
-  maxRunsPerDay: number;
+  maxRunsPerDay: number | null;
   // The latest run's status — used to disable "Run now" while one is in flight.
   lastRunStatus: string | null;
   nextRunAt: string | null;
@@ -37,10 +37,10 @@ export function RunControls({
   nextRunAt,
   pendingDispatchAt,
 }: RunControlsProps) {
-  const remaining = Math.max(0, maxRunsPerDay - runsUsedToday);
+  const remaining = maxRunsPerDay === null ? null : Math.max(0, maxRunsPerDay - runsUsedToday);
   const starting = Boolean(pendingDispatchAt);
   const inFlight = lastRunStatus === "running" || starting;
-  const noneLeft = remaining <= 0;
+  const noneLeft = remaining === 0;
 
   const [runOpen, setRunOpen] = useState(false);
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
@@ -75,7 +75,7 @@ export function RunControls({
               : "bg-[var(--bg-base)] text-[var(--accent-400)]"
           }`}
         >
-          {starting ? "starting" : inFlight ? "running" : `${remaining}/${maxRunsPerDay} left`}
+          {starting ? "starting" : inFlight ? "running" : remaining === null ? "unlimited" : `${remaining}/${maxRunsPerDay} left`}
         </span>
       </button>
 
@@ -150,8 +150,8 @@ function RunNowDialog({
   maxRunsPerDay,
   onClose,
 }: {
-  remaining: number;
-  maxRunsPerDay: number;
+  remaining: number | null;
+  maxRunsPerDay: number | null;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -184,18 +184,23 @@ function RunNowDialog({
         </p>
 
         <div className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-overlay)]/40 px-3 py-2.5 text-[12.5px] text-[var(--text-secondary)]">
-          <div className="flex items-center justify-between">
-            <span className="text-[var(--text-tertiary)]">Runs left today</span>
-            <span className="font-medium text-[var(--text-primary)]">
-              {remaining} of {maxRunsPerDay}
-            </span>
-          </div>
+          {remaining !== null && (
+            <div className="flex items-center justify-between">
+              <span className="text-[var(--text-tertiary)]">Runs left today</span>
+              <span className="font-medium text-[var(--text-primary)]">
+                {remaining} of {maxRunsPerDay}
+              </span>
+            </div>
+          )}
           <p className="text-[11.5px] leading-relaxed text-[var(--text-tertiary)]">
-            You get {maxRunsPerDay} runs per day. Running now uses one and{" "}
+            {remaining === null
+              ? "No daily limit for manual runs. Running now "
+              : `You get ${maxRunsPerDay} runs per day. Running now uses one and `}
             <span className="text-[var(--text-secondary)]">
               cancels today&rsquo;s scheduled run
             </span>{" "}
-            if it hasn&rsquo;t happened yet. The budget resets at midnight.
+            if it hasn&rsquo;t happened yet.
+            {remaining !== null && " The budget resets at midnight."}
           </p>
         </div>
 

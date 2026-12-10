@@ -77,8 +77,7 @@ export async function dispatchWorkerRun(
           user_id: userId,
           skip_due_check: "true",
           manual: "true",
-          // Admin forced run bypasses the worker's 2/day budget cap. Only the
-          // admin trigger sets this; the user-facing Run-now never does.
+          // Callers grant the budget override only after server-side admin authorization.
           admin_override: opts.adminOverride ? "true" : "false",
         },
       }),
@@ -122,20 +121,23 @@ export async function triggerManualRunAction(): Promise<RunActionState> {
     };
   }
 
-  // Defense in depth: don't spend a dispatch the worker would just reject.
-  // 1. Daily budget.
-  const { data: usedRaw, error: usedErr } = await supabase.rpc("runs_used_today", {
-    p_user_id: user.id,
-  });
-  if (usedErr) {
-    return { ok: false, error: "Couldn't check your run budget. Try again." };
-  }
-  const used = typeof usedRaw === "number" ? usedRaw : 0;
-  if (used >= MAX_RUNS_PER_DAY) {
-    return {
-      ok: false,
-      error: `You've used all ${MAX_RUNS_PER_DAY} of today's runs. The budget resets at midnight.`,
-    };
+  // Match the admin panel's server-side authorization. The target is always
+  // the caller's authenticated account.
+  const adminOverride = user.id === process.env.ADMIN_USER_ID;
+  if (!adminOverride) {
+    const { data: usedRaw, error: usedErr } = await supabase.rpc("runs_used_today", {
+      p_user_id: user.id,
+    });
+    if (usedErr) {
+      return { ok: false, error: "Couldn't check your run budget. Try again." };
+    }
+    const used = typeof usedRaw === "number" ? usedRaw : 0;
+    if (used >= MAX_RUNS_PER_DAY) {
+      return {
+        ok: false,
+        error: `You've used all ${MAX_RUNS_PER_DAY} of today's runs. The budget resets at midnight.`,
+      };
+    }
   }
 
   // 2. No run already in flight (avoid double-dispatch / racing job_results).
@@ -218,6 +220,7 @@ export async function triggerManualRunAction(): Promise<RunActionState> {
           user_id: user.id,
           skip_due_check: "true",
           manual: "true",
+          ...(adminOverride ? { admin_override: "true" } : {}),
         },
       }),
       cache: "no-store",
