@@ -434,3 +434,16 @@ describe("loadAdminAnalytics — trends", () => {
     expect(lastLlm.requests).toBeGreaterThanOrEqual(15);
   });
 });
+
+it("does not call every user overdue if run history is unavailable", async () => {
+  failTable = "runs";
+  const { health } = await loadAdminAnalytics();
+  expect(health.overdueUsers).toEqual([]);
+  expect(health.incomplete).toBe(true);
+});
+
+it("does not call a new user overdue before the first scheduled run", async () => {
+  tables.preferences.push({ user_id: "u3", is_active: true, next_run_at: new Date(Date.now() + 86400000).toISOString() });
+  const { health } = await loadAdminAnalytics();
+  expect(health.overdueUsers.some((u) => u.userId === "u3")).toBe(false);
+});

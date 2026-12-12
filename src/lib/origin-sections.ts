@@ -32,3 +32,15 @@ export function groupByOrigin<T extends { origin?: "global" | "local" | null }>(
   ];
   return sections.filter((s) => s.jobs.length > 0);
 }
+
+/** Keep review leads distinct on both the dashboard and email feedback page. */
+export function groupResults<T extends { origin?: "local" | "global" | null }>(
+  jobs: T[],
+  isLead: (job: T) => boolean,
+): OriginSection<T>[] {
+  const sections = groupByOrigin(jobs.filter((job) => !isLead(job)))
+    .filter((section) => section.jobs.length > 0);
+  const leads = jobs.filter(isLead);
+  if (leads.length) sections.push({ label: "Review leads", icon: null, jobs: leads });
+  return sections;
+}

@@ -44,6 +44,13 @@ export function HealthPanel({ data }: { data: HealthStats }) {
 
 /** One-line system summary. Counts each problem class; green when all zero. */
 function StatusBanner({ data, issues }: { data: HealthStats; issues: number }) {
+  if (data.incomplete) {
+    return (
+      <p role="status" className="text-sm text-[var(--warning-400)]">
+        Some run or account data could not be loaded. Health checks are incomplete.
+      </p>
+    );
+  }
   if (issues === 0) {
     return (
       <div className="flex items-center gap-2 rounded-lg border border-[var(--success-400)]/30 bg-[var(--success-400)]/[0.06] px-4 py-3">

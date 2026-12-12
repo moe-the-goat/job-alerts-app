@@ -62,7 +62,13 @@ export default async function FeedbackTab({ searchParams }: FeedbackPageProps) {
         approved={jobs.length - reviewCount}
         reviewCount={reviewCount}
       />
-      <ResultsGrid jobs={jobs} />
+      {(activeRun.approved !== jobs.length - reviewCount || activeRun.lower_ranked !== reviewCount) && (
+        <p role="status" className="text-sm text-[var(--text-secondary)]">
+          This run recorded {activeRun.approved} approved and {activeRun.lower_ranked} review leads.
+          Only {jobs.length} saved results are available now.
+        </p>
+      )}
+      <ResultsGrid key={activeRun.id} jobs={jobs} />
     </div>
   );
 }
@@ -100,11 +106,10 @@ function EmptyState({ frequencyHours }: { frequencyHours: number | null }) {
         <Inbox className="h-5 w-5" />
       </div>
       <h2 className="mt-4 text-[17px] font-semibold tracking-tight text-[var(--text-primary)]">
-        Your first morning is on the way
+        Waiting for your first run
       </h2>
       <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-[var(--text-secondary)]">
-        We&apos;re {cadenceLabel(frequencyHours)}. Once the first run finishes,
-        the picks land here and in your inbox at the same time.
+        We&apos;re {cadenceLabel(frequencyHours)}. Saved jobs appear here. Your email minimum may filter some of them out.
       </p>
     </div>
   );
@@ -121,21 +126,23 @@ function EmptyRunState({
     <div className="space-y-5">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h2 className="text-[17px] font-semibold tracking-tight text-[var(--text-primary)]">
-          No results this run
+          {activeRun.approved + activeRun.lower_ranked > 0 ? "Saved results unavailable" : "No results this run"}
         </h2>
         <RunPicker runs={runs} activeRunId={activeRun.id} />
       </div>
       <div className="rounded-xl border border-dashed border-[var(--border-muted)] bg-[var(--bg-elevated)]/30 px-6 py-10 text-center">
         <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-          This run saved no approved matches or review leads. Try a previous run from the picker, or widen
-          your search terms in{" "}
-          <a
-            href="/preferences"
-            className="text-[var(--accent-400)] underline-offset-4 hover:underline"
-          >
-            Preferences
-          </a>
-          .
+          {activeRun.approved + activeRun.lower_ranked > 0 ? (
+            <>The run recorded {activeRun.approved} approved and {activeRun.lower_ranked} review leads,
+            but the individual postings are unavailable. Older listings may have expired.</>
+          ) : (
+            <>
+              This run saved no approved matches or review leads. Try a previous run or adjust your{" "}
+              <a href="/preferences" className="text-[var(--accent-400)] underline-offset-4 hover:underline">
+                search preferences
+              </a>.
+            </>
+          )}
         </p>
       </div>
     </div>
@@ -198,8 +205,7 @@ function RunningState({
         <RunPicker runs={runs} activeRunId={activeRun.id} />
       </div>
       <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/30 px-6 py-10 text-center text-sm text-[var(--text-secondary)]">
-        Picks will appear here as soon as the worker finishes. Refresh the page
-        in a few minutes — runs typically take 5 to 7 minutes.
+        Results will appear here when processing finishes. This page refreshes automatically.
       </div>
     </div>
   );
@@ -216,7 +222,7 @@ function cadenceLabel(hours: number | null): string {
     case 1:
       return "scoring jobs every hour (debug)";
     case 24:
-      return "scoring jobs every morning";
+      return "scoring jobs daily";
     case 48:
       return "scoring jobs every two days";
     case 168:

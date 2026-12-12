@@ -13,13 +13,14 @@ const RUN_FIELDS = "id, status, started_at, approved, lower_ranked";
 
 export async function loadRecentRuns(userId: string): Promise<RunSummary[]> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("runs")
     .select(RUN_FIELDS)
     .eq("user_id", userId)
     .order("started_at", { ascending: false })
     .limit(RUN_HISTORY_LIMIT)
     .returns<RunSummary[]>();
+  if (error) throw new Error("Could not load run history.");
   return data ?? [];
 }
 

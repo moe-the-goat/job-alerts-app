@@ -67,6 +67,7 @@ export interface FeedbackStats {
 // is empty when healthy, so the UI can render a calm page and only surface red
 // when something is actually wrong.
 export interface HealthStats {
+  incomplete: boolean;
   // Runs stuck in 'running' with no ended_at, started over STALL_MINUTES ago —
   // the worker almost certainly died mid-run.
   stalled: { userId: string; email: string; startedAt: string; runId: number }[];
@@ -213,7 +214,7 @@ const EMPTY_TRENDS: TrendStats = {
 };
 
 const EMPTY: AdminAnalytics = {
-  health: { stalled: [], currentFailedUsers: 0, errorGroups: [], zeroResultUsers: [], overdueUsers: [], emailFailures: [] },
+  health: { incomplete: false, stalled: [], currentFailedUsers: 0, errorGroups: [], zeroResultUsers: [], overdueUsers: [], emailFailures: [] },
   users: {
     total: 0,
     whitelisted: 0,
@@ -321,6 +322,10 @@ export async function loadAdminAnalytics(): Promise<AdminAnalytics> {
     ]);
 
   const out: AdminAnalytics = structuredClone(EMPTY);
+  // Missing data must never look like an empty run history or a healthy system.
+  out.health.incomplete = [profilesRes, searchesRes, runsRes, prefsRes].some(
+    (result) => result.status === "rejected" || !!result.value.error || !result.value.data,
+  );
   out.generatedAt = new Date().toISOString();
 
   const label = (userId: string) => emailById.get(userId) ?? userId;
@@ -479,7 +484,7 @@ export async function loadAdminAnalytics(): Promise<AdminAnalytics> {
 
   // The set of onboarded + active users — the only ones we expect to deliver
   // results / be on schedule. (Reuse the onboarding test from the Users block.)
-  const onboardedActive = new Set(
+  const onboardedActive = new Set(out.health.incomplete ? [] :
     profiles
       .filter(
         (p) =>
@@ -508,6 +513,7 @@ export async function loadAdminAnalytics(): Promise<AdminAnalytics> {
   for (const userId of onboardedActive) {
     const last = latestRunByUser.get(userId);
     const nextRun = nextRunById.get(userId);
+    if (nextRun && new Date(nextRun).getTime() >= overdueCutoff) continue;
     if (!last) {
       out.health.overdueUsers.push({ userId, email: label(userId), reason: "never", since: null });
     } else if (nextRun && new Date(nextRun).getTime() < overdueCutoff) {
@@ -524,7 +530,6 @@ export async function loadAdminAnalytics(): Promise<AdminAnalytics> {
   // The latest delivery outcome remains visible across local midnight.
   out.health.emailFailures = [...latestRunByUser.values()]
     .filter((r) => r.email_status === "failed")
-    .slice(0, 12)
     .map((r) => ({
       userId: r.user_id,
       email: label(r.user_id),

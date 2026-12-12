@@ -111,13 +111,16 @@ export async function tailorCvAction(
 
   // 2. Daily cap for this mode (Jerusalem midnight, like the run budget).
   const cap = mode === "recreate" ? MAX_RECREATES_PER_DAY : MAX_SUGGESTIONS_PER_DAY;
-  const { count } = await supabase
+  const { count, error: budgetError } = await supabase
     .from("cv_tailor_results")
     .select("id", { count: "exact", head: true })
     .eq("user_id", user.id)
     .eq("mode", mode)
     .gte("created_at", jerusalemMidnightUtcIso());
-  const used = count ?? 0;
+  if (budgetError || count === null) {
+    return { ok: false, error: "Could not check your daily tailoring budget. Try again in a minute." };
+  }
+  const used = count;
   if (used >= cap) {
     return {
       ok: false,

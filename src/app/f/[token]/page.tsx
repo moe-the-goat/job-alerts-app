@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AlertTriangle, ExternalLink, Globe2, MapPin } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { groupByOrigin } from "@/lib/origin-sections";
+import { groupResults } from "@/lib/origin-sections";
 import { FeedbackActions } from "./_components/feedback-actions";
 
 /**
@@ -12,7 +12,7 @@ import { FeedbackActions } from "./_components/feedback-actions";
  */
 
 export const metadata: Metadata = {
-  title: "Rate today's matches",
+  title: "Rate these jobs",
   // Tokenized URLs must never end up in a search index.
   robots: { index: false, follow: false },
 };
@@ -90,17 +90,16 @@ export default async function EmailFeedbackPage({
 
   const jobs = result.jobs ?? [];
   const given = result.given ?? {};
-  const sections = groupByOrigin(jobs);
+  const sections = groupResults(jobs, (job) => !job.ai_evaluated);
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-8 sm:py-12">
       <header>
         <h1 className="text-[22px] font-semibold tracking-tight text-[var(--text-primary)]">
-          Rate today&rsquo;s matches
+          Rate these jobs
         </h1>
         <p className="mt-1.5 text-[13.5px] text-[var(--text-secondary)]">
-          One tap per job — it trains tomorrow&rsquo;s scoring. No sign-in
-          needed.
+          CV fit estimates skills and experience. Review leads may still have eligibility or qualification gaps.
         </p>
       </header>
 
@@ -142,9 +141,9 @@ export default async function EmailFeedbackPage({
                         color: scoreTone(job.match_percentage),
                         background: `color-mix(in oklab, ${scoreTone(job.match_percentage)}, transparent 88%)`,
                       }}
-                      aria-label={`Match ${job.match_percentage}%`}
+                      aria-label={`CV fit ${job.match_percentage}%`}
                     >
-                      {job.match_percentage}%
+                      CV fit {job.match_percentage}%
                     </span>
                   )}
                 </div>

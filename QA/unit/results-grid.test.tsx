@@ -279,3 +279,17 @@ describe("<ResultsGrid />", () => {
     );
   });
 });
+
+it("shows seven review leads with percentage estimates and no approved section", () => {
+  renderGrid(Array.from({ length: 7 }, (_, i) =>
+    job({ id: i + 1, title: "Role " + i, ai_verdict: null, reviewLead: true })));
+  expect(screen.getAllByRole("listitem")).toHaveLength(7);
+  expect(screen.getAllByText("91%")).toHaveLength(7);
+  expect(screen.getByText(/CV fit is an estimate/)).toBeInTheDocument();
+});
+
+it("follows visible section order when navigating with J", () => {
+  renderGrid([job({ id: 1, origin: "global" }), job({ id: 2, origin: "local", title: "Local job" })]);
+  fireEvent.keyDown(window, { key: "j" });
+  expect(screen.getByText("Local job").closest("[data-focused]")).not.toBeNull();
+});

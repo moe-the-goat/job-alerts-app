@@ -53,7 +53,7 @@ export function StatsStrip({ lastRun, nextRunAt, pendingDispatchAt }: StatsStrip
           <Clock className="h-4 w-4 text-[var(--text-tertiary)]" />
           <span>
             <span className="text-[var(--text-primary)]">Waiting for the first run.</span>{" "}
-            The morning email kicks off on the next cron tick.
+            Your results will appear after the first scheduled run.
           </span>
         </div>
       </div>
@@ -96,6 +96,11 @@ export function StatsStrip({ lastRun, nextRunAt, pendingDispatchAt }: StatsStrip
                       · finished {formatFinished(lastRun.ended_at)} · took{" "}
                       {formatDuration(lastRun.started_at, lastRun.ended_at)}
                     </>
+                  )}
+                  {lastRun.email_status && (
+                    <span className={lastRun.email_status === "failed" ? "text-[var(--danger-400)]" : undefined}>
+                      {" · "}{({ sent: "Email sent", failed: "Email failed", none: "No email sent", skipped: "Email skipped" })[lastRun.email_status]}
+                    </span>
                   )}
                   {nextRunAt && <> · next {formatNext(nextRunAt)}</>}
                 </>

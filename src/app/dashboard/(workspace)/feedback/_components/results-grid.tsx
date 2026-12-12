@@ -20,7 +20,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { groupByOrigin } from "@/lib/origin-sections";
+import { groupByOrigin, groupResults } from "@/lib/origin-sections";
 import { ContextMenu, type ContextMenuItem } from "@/components/ui/context-menu";
 import { Kbd } from "@/components/ui/kbd";
 import { MatchScore } from "@/components/ui/match-score";
@@ -79,7 +79,12 @@ export function pickSeverities(job: JobWithFeedback): SeverityKind[] {
 // grid's public surface and its tests are unchanged.
 export { groupByOrigin };
 
-export function ResultsGrid({ jobs }: ResultsGridProps) {
+export function ResultsGrid({ jobs: results }: ResultsGridProps) {
+  const sections = React.useMemo(
+    () => groupResults(results, (job) => !!job.reviewLead),
+    [results],
+  );
+  const jobs = React.useMemo(() => sections.flatMap((section) => section.jobs), [sections]);
   const router = useRouter();
   const { registerGridAdapter } = useWorkspace();
 
@@ -268,13 +273,6 @@ export function ResultsGrid({ jobs }: ResultsGridProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [jobs, focusedId, fullScreen, sendFeedback]);
 
-  const reviewLeads = jobs.filter((job) => job.reviewLead);
-  const sections = groupByOrigin(jobs.filter((job) => !job.reviewLead))
-    .filter((section) => section.jobs.length > 0);
-  if (reviewLeads.length > 0) {
-    sections.push({ label: "Review leads", icon: null, jobs: reviewLeads });
-  }
-
   return (
     <div
       className={cn(
@@ -324,13 +322,13 @@ export function ResultsGrid({ jobs }: ResultsGridProps) {
 
           {section.label === "Review leads" && (
             <p className="mb-2 text-[12px] text-[var(--text-secondary)]">
-              Check the hiring requirements and any gaps before applying.
+              CV fit is an estimate based on skills and experience. Check eligibility before applying.
             </p>
           )}
           <div className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
             {/* Mono column header — the instrument-cluster label row (1e). */}
             <div className="hidden grid-cols-[auto_minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,0.9fr)_auto] items-center gap-x-3 border-b border-[var(--border-subtle)] px-2 py-2 font-mono text-[10px] uppercase tracking-wider text-[var(--text-tertiary)] @[680px]:grid">
-              <span>Match</span>
+              <span>CV fit</span>
               <span>Role</span>
               <span>Company</span>
               <span>Location</span>
@@ -602,7 +600,7 @@ function RowDetail({
             <p className="mb-1.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--highlight-600)]">
               {job.reviewLead ? "What to check" : "Why the AI picked it"}
             </p>
-            <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
+            <p className="whitespace-pre-line text-[13px] leading-relaxed text-[var(--text-secondary)]">
               {job.ai_verdict}
             </p>
           </div>
