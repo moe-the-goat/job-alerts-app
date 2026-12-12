@@ -7,7 +7,7 @@ export function MarketingFooter() {
         <Logo size="sm" />
         <div className="flex items-center gap-1.5">
           <span className="h-1.5 w-1.5 rounded-full bg-[var(--success-400)]" />
-          Private beta · invite-only
+          Private beta · By approval
         </div>
       </div>
     </footer>

@@ -1,22 +1,7 @@
 @import "tailwindcss";
+@import "./airmail.css";
 
-/* ------------------------------------------------------------------ */
-/*  Design tokens — Job Alerts · "Daybreak".                          */
-/*                                                                    */
-/*  The product works while you sleep and delivers at sunrise. So:    */
-/*  a calm, pre-dawn NAVY grounds the interface, and a single warm    */
-/*  SUNRISE AMBER is rationed for the moments the product delivers —  */
-/*  a match score, a pick, a highlight. Light is the default; a full  */
-/*  night-sky dark variant is built from the same tokens. A dark      */
-/*  navy masthead (--mast) persists across every route as the brand's */
-/*  fixed anchor.                                                     */
-/*                                                                    */
-/*  Palette values live ONCE in the --lt-* (light) and --dk-* (dark)  */
-/*  banks below; the active --token is mapped from one bank in three  */
-/*  small blocks (default light + the two explicit data-theme         */
-/*  overrides) so a theme can never drift.                            */
-/* ------------------------------------------------------------------ */
-
+/* Base tokens. Airmail supplies the application palette. */
 :root {
   /* ===== LIGHT value bank ========================================= */
   --lt-mast:        #12233a;   /* masthead / primary dark surface & primary button */

@@ -78,12 +78,13 @@ export default async function PreferencesPage() {
           Preferences
         </h1>
         <p className="mt-3 max-w-xl text-base leading-relaxed text-[var(--text-secondary)]">
-          How and when we deliver. What we look for. Change any of this any
-          time — it takes effect on the next run.
+          Changes take effect on your next search.
         </p>
       </div>
 
-      <div className="space-y-10">
+      <nav className="settings-index" aria-label="Preferences sections">{["Delivery", "Paths", "Searches", "Learning", "GitHub"].map((item) => <a key={item} href={"#" + item}>{item}</a>)}</nav>
+      <div className="settings-body space-y-10">
+        <div id="Delivery" className="scroll-mt-24" />
         <PreferencesSection
           initialEmail={prefs.notification_email}
           initialFrequency={prefs.frequency_hours}
@@ -93,15 +94,19 @@ export default async function PreferencesPage() {
           nextRunAt={prefs.next_run_at}
         />
 
+        <div id="Paths" className="scroll-mt-24" />
         <PathsSection initialPaths={(prefs.paths as string[] | undefined) ?? []} />
 
+        <div id="Searches" className="scroll-mt-24" />
         <SearchesSection initialSearches={searches} />
 
+        <div id="Learning" className="scroll-mt-24" />
         <AiLearningSection
           learnedSummary={prefs.candidate_preferences ?? ""}
           initialNote={prefs.preference_note ?? ""}
         />
 
+        <div id="GitHub" className="scroll-mt-24" />
         <GithubSection initialUsername={githubUsername} />
 
         <FinishBar />

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Caveat, Fraunces, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-// One text face, one mono. Headings differentiate through weight and
-// tracking, not through a second typeface.
+const hand = Caveat({ variable: "--hand", subsets: ["latin"], weight: "600" });
+const editorial = Fraunces({ variable: "--editorial", subsets: ["latin"], weight: "500", style: ["normal", "italic"] });
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -16,11 +16,11 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Job Alerts — A quieter way to job hunt",
+    default: "Job Alerts — Your personal job shortlist",
     template: "%s · Job Alerts",
   },
   description:
-    "An AI scores nine job boards against your CV every morning and emails you the handful that genuinely match. Private beta.",
+    "Compare jobs with your CV, check requirements and track applications from one shortlist.",
   metadataBase: new URL("https://job-alerts-app-three.vercel.app"),
 };
 
@@ -38,7 +38,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${hand.variable} ${editorial.variable} ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />

@@ -14,11 +14,11 @@ export function InsightsView({ data }: { data: InsightsData }) {
   return (
     <div className="space-y-6">
       {/* Headline stats */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="insight-counts grid grid-cols-2 sm:grid-cols-4">
         <Stat label={`Runs · ${windowDays}d`} value={totals.runs} />
         <Stat label="Jobs surfaced" value={totals.surfaced} />
         <Stat label="Applied" value={totals.applied} tone="accent" />
-        <Stat label="Avg match" value={totals.avgMatch === null ? "—" : `${totals.avgMatch}%`} />
+        <Stat label="Average CV fit" value={totals.avgMatch === null ? "—" : `${totals.avgMatch}%`} />
       </div>
 
       {/* Activity over time */}
@@ -47,7 +47,7 @@ export function InsightsView({ data }: { data: InsightsData }) {
 
       <div className="grid gap-6 @[640px]:grid-cols-2">
         {/* Match-score distribution */}
-        <Card title="Match-score spread">
+        <Card title="CV fit across saved jobs">
           {matchBuckets.every((b) => b.count === 0) ? (
             <Empty>No AI-scored jobs yet.</Empty>
           ) : (

@@ -24,6 +24,7 @@ function makeQuery(table: string) {
     select: () => chain,
     order: () => chain,
     limit: () => chain,
+    range: () => chain,
     then: (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) =>
       result.then(res, rej),
   };
@@ -266,12 +267,12 @@ describe("loadAdminAnalytics — LLM usage", () => {
     expect(a.llm.all.byModel.find((m) => m.model.includes("llama"))?.requests).toBe(7);
   });
 
-  it("counts legacy previous-day-stamped rows as today", async () => {
-    // The Gemini row stamped with the off-by-one (previous) day must still show
-    // in Today, not just week/all-time.
+  it("excludes yesterday from today even for legacy providers", async () => {
+    // The stored day is the only evidence available.
     const a = await loadAdminAnalytics();
     const gem = a.llm.today.byModel.find((m) => m.model === "gemini-3.1-flash-lite");
-    expect(gem?.requests).toBe(3);
+    expect(gem).toBeUndefined();
+    expect(a.llm.week.byModel.find((m) => m.model === "gemini-3.1-flash-lite")?.requests).toBe(3);
   });
 });
 
@@ -446,4 +447,17 @@ it("does not call a new user overdue before the first scheduled run", async () =
   tables.preferences.push({ user_id: "u3", is_active: true, next_run_at: new Date(Date.now() + 86400000).toISOString() });
   const { health } = await loadAdminAnalytics();
   expect(health.overdueUsers.some((u) => u.userId === "u3")).toBe(false);
+});
+
+it("adds shared batches once and keeps providers with identical model names distinct", async () => {
+  const base = tables.llm_usage_daily[0] as Record<string, unknown>;
+  tables.ai_usage_batches = [{ ...base, user_id: null, provider: "Shared", requests: 2 }, base];
+  const { llm } = await loadAdminAnalytics();
+  expect(llm.today.byModel.find(m => m.provider === "Shared")?.requests).toBe(2);
+  expect(llm.today.byModel.find(m => m.provider === "Cerebras")?.requests).toBe(15);
+});
+
+it("distinguishes an unavailable ledger from zero calls", async () => {
+  failTable = "llm_usage_daily";
+  expect((await loadAdminAnalytics()).llm.missing).toBe(true);
 });

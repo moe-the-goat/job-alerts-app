@@ -19,8 +19,7 @@ export default async function InsightsTab() {
           Your job search
         </h2>
         <p className="mt-0.5 text-[12.5px] text-[var(--text-tertiary)]">
-          A read-only snapshot of your last 30 days — runs, jobs surfaced, how
-          they scored, and where you&apos;ve been applying.
+          Your last 30 days of shortlists and applications.
         </p>
       </div>
 

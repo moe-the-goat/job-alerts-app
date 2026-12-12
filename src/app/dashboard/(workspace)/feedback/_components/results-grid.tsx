@@ -16,6 +16,7 @@ import {
   MessageSquarePlus,
   Minimize2,
   MoreHorizontal,
+  Search,
   Shield,
   type LucideIcon,
 } from "lucide-react";
@@ -80,9 +81,16 @@ export function pickSeverities(job: JobWithFeedback): SeverityKind[] {
 export { groupByOrigin };
 
 export function ResultsGrid({ jobs: results }: ResultsGridProps) {
+  const [query, setQuery] = React.useState("");
   const sections = React.useMemo(
-    () => groupResults(results, (job) => !!job.reviewLead),
-    [results],
+    () => {
+      const term = query.trim().toLowerCase();
+      const shown = term ? results.filter(j =>
+        [j.title, j.company, j.location].some(s => s?.toLowerCase().includes(term))
+      ) : results;
+      return groupResults(shown, (job) => !!job.reviewLead);
+    },
+    [results, query],
   );
   const jobs = React.useMemo(() => sections.flatMap((section) => section.jobs), [sections]);
   const router = useRouter();
@@ -90,7 +98,7 @@ export function ResultsGrid({ jobs: results }: ResultsGridProps) {
 
   const [feedbackByJob, setFeedbackByJob] = React.useState<
     Record<number, FeedbackType | null>
-  >(() => Object.fromEntries(jobs.map((j) => [j.id, j.feedback])));
+  >(() => Object.fromEntries(results.map((j) => [j.id, j.feedback])));
   const [pendingByJob, setPendingByJob] = React.useState<
     Record<number, FeedbackType | null>
   >({});
@@ -108,7 +116,7 @@ export function ResultsGrid({ jobs: results }: ResultsGridProps) {
   React.useEffect(() => {
     setFeedbackByJob((prev) => {
       const next: Record<number, FeedbackType | null> = {};
-      for (const job of jobs) {
+      for (const job of results) {
         next[job.id] = prev[job.id] ?? job.feedback;
         // Server is authoritative once nothing is pending for this job.
         if (pendingByJob[job.id] == null) next[job.id] = job.feedback;
@@ -117,7 +125,7 @@ export function ResultsGrid({ jobs: results }: ResultsGridProps) {
     });
     // pendingByJob intentionally omitted — we only reconcile on a jobs refresh.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jobs]);
+  }, [results]);
 
   const sendFeedback = React.useCallback(
     async (job: JobWithFeedback, type: FeedbackType, note?: string | null) => {
@@ -282,7 +290,12 @@ export function ResultsGrid({ jobs: results }: ResultsGridProps) {
       )}
       data-testid="results-grid"
     >
-      <div className="mb-2 flex items-center justify-end gap-3">
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <label className="shortlist-filter">
+          <Search size={16} />
+          <input type="search" placeholder="Role, company or location" aria-label="Search shortlist" value={query}
+            onChange={e => {setQuery(e.target.value); setExpandedId(null); setFocusedId(null);}} />
+        </label>
         <p className="hidden items-center gap-1.5 text-[11px] text-[var(--text-tertiary)] @[560px]:flex">
           <Kbd keys={["J"]} /> / <Kbd keys={["K"]} /> move ·{" "}
           <Kbd keys={["Enter"]} /> expand · <Kbd keys={["A"]} /> applied
@@ -303,6 +316,9 @@ export function ResultsGrid({ jobs: results }: ResultsGridProps) {
         </Tooltip>
       </div>
 
+      {!jobs.length && <p role="status" className="py-6 text-sm">
+        No jobs match this search. <button className="underline" onClick={() => setQuery("")}>Clear search</button>
+      </p>}
       {sections.map((section) => (
         <section key={section.label} className="mb-6 last:mb-0">
           <header className="mb-2 flex items-center gap-2">
@@ -456,6 +472,9 @@ const Row = React.memo(function Row({
           <div className="flex min-w-0 items-center gap-2">
             <span className="truncate text-[13px] font-medium text-[var(--text-primary)]">
               {job.title ?? "Untitled role"}
+              <small className="block truncate font-normal text-[var(--text-secondary)] @[480px]:hidden">
+                {[job.company, job.location].filter(Boolean).join(" · ")}
+              </small>
             </span>
             {severities.map((kind) => (
               <SeverityBadge key={kind} kind={kind} />

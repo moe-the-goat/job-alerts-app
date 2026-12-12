@@ -21,6 +21,8 @@ export function AnalyticsView({ data }: { data: AdminAnalytics }) {
         Read-only insights across the whole system. Generated {fmtTime(data.generatedAt)}.
       </p>
 
+      <LlmUsage data={llm} trend={trends.llm} />
+
       {/* ---- HEALTH: what needs attention right now ---- */}
       <GroupHeader title="Health" />
       <div className="mt-4">
@@ -142,7 +144,7 @@ export function AnalyticsView({ data }: { data: AdminAnalytics }) {
         )}
       </Card>
 
-      <LlmUsage data={llm} trend={trends.llm} />
+
 
       {/* ---- TRENDS: how the system is going over time ---- */}
       <GroupHeader title="Trends" />

@@ -14,13 +14,13 @@ interface MastheadProps {
 /**
  * The one navy masthead, shared by every shell so the brand keeps a fixed
  * anchor across route transitions. Full-width --mast bar; content aligns to the
- * same max-w-6xl column the pages use. The theme toggle lives here on every
+ * same max-w-7xl column the pages use. The theme toggle lives here on every
  * screen. The right side changes by variant, but every existing control
  * (sign-in, home, sign-out) is preserved.
  */
 export function Masthead({ variant, email }: MastheadProps) {
   return (
-    <header className="w-full bg-[var(--mast)]">
+    <header className="masthead w-full">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-6">
         <Logo href={variant === "app" ? "/dashboard" : "/"} tone="onMast" />
         <nav className="flex items-center gap-1.5">
@@ -29,13 +29,13 @@ export function Masthead({ variant, email }: MastheadProps) {
               <ThemeToggle tone="onMast" />
               <Link
                 href="/login"
-                className="hidden h-9 items-center rounded-md px-3 text-sm text-[var(--mast-fg-dim)] outline-none transition-colors hover:text-[var(--mast-fg)] focus-visible:ring-2 focus-visible:ring-white/40 sm:inline-flex"
+                className="inline-flex h-9 items-center rounded-md px-3 text-sm text-[var(--mast-fg-dim)] outline-none transition-colors hover:text-[var(--mast-fg)] focus-visible:ring-2 focus-visible:ring-white/40 sm:inline-flex"
               >
                 Sign in
               </Link>
               <Link
                 href="/signup"
-                className="inline-flex h-9 items-center rounded-[10px] bg-[var(--highlight-400)] px-3.5 text-sm font-medium text-[#231303] outline-none transition-all duration-150 hover:brightness-105 focus-visible:ring-2 focus-visible:ring-white/50 motion-safe:active:scale-[0.985]"
+                className="hidden sm:inline-flex h-9 items-center rounded-[10px] bg-[var(--highlight-400)] px-3.5 text-sm font-medium text-[#231303] outline-none transition-all duration-150 hover:brightness-105 focus-visible:ring-2 focus-visible:ring-white/50 motion-safe:active:scale-[0.985]"
               >
                 Request access
               </Link>

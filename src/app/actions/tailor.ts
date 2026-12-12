@@ -8,10 +8,11 @@
 //   2. DAILY CAPS per mode, resetting at Jerusalem midnight like the run budget.
 //   3. A dedicated free Groq account (GROQ_TAILOR_API_KEY) so this never eats
 //      the worker's fallback quota.
-// Runs with the user's session (RLS-scoped) — no service-role here.
+// User data stays RLS-scoped. Only server-generated usage counters use the admin client.
 
 import { createClient } from "@/lib/supabase/server";
 import {
+  TAILOR_MODEL,
   MAX_RECREATES_PER_DAY,
   MAX_SUGGESTIONS_PER_DAY,
   RECREATE_MAX_TOKENS,
@@ -136,14 +137,39 @@ export async function tailorCvAction(
     verdict: job.ai_verdict ?? "",
   };
   // recreate → structured JSON the templates render; suggestions → plain text.
+  const usage: { tokens?: number; headers?: Headers } = {};
+  let failed = true;
   let content: string;
   try {
     content =
       mode === "recreate"
-        ? await callTailorLlm(buildRecreateStructuredPrompt(fullCv, tailorJob), apiKey, RECREATE_MAX_TOKENS, true)
-        : await callTailorLlm(buildSuggestionsPrompt(fullCv, tailorJob), apiKey, SUGGESTIONS_MAX_TOKENS);
+        ? await callTailorLlm(buildRecreateStructuredPrompt(fullCv, tailorJob), apiKey, RECREATE_MAX_TOKENS, true, usage)
+        : await callTailorLlm(buildSuggestionsPrompt(fullCv, tailorJob), apiKey, SUGGESTIONS_MAX_TOKENS, false, usage);
+    failed = false;
   } catch {
     return { ok: false, error: "The tailoring service is busy right now. Try again in a minute." };
+  } finally {
+    // No prompts, CV contents, or raw headers leave this action.
+    try {
+      const { createAdminClient } = await import("@/lib/supabase/admin");
+      const now = new Date();
+      const remaining = (name: string) => {
+        const value = usage.headers?.get("x-ratelimit-remaining-" + name);
+        return value && /^\d{1,9}$/.test(value) ? Number(value) : null;
+      };
+      const { error } = await createAdminClient().from("ai_usage_batches").insert({
+        user_id: user.id, provider: "Groq", model: TAILOR_MODEL,
+        workflow: mode === "recreate" ? "CV rewrite" : "CV suggestions",
+        day: now.toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" }),
+        requests: 1, requests_failed: Number(failed), peak_rpm: 1,
+        tokens: usage.tokens ?? 0, token_reports: Number(usage.tokens != null),
+        remaining_requests: remaining("requests"), remaining_tokens: remaining("tokens"),
+        observed_at: now.toISOString(),
+      });
+      if (error) console.warn("CV usage counters were not saved.");
+    } catch {
+      console.warn("CV usage ledger unavailable.");
+    }
   }
 
   // Persist for the cache + the cap counter. Best-effort: the user still gets

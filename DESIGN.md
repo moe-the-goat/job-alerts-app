@@ -1,0 +1,2 @@
+# Airmail
+A folded paper plane crossing Palestinian hills connects the invitation, the personal shortlist and the daily digest. Persimmon, cobalt, cream paper and ink come from the travel poster. Fraunces for editorial titles, Geist for actions and data. Use a full scene for entry and a narrow landscape for orientation inside. Preserve density for repeat decisions. Motion settles once, follows input and yields to reduced motion. No autoplay loops on resting screens.

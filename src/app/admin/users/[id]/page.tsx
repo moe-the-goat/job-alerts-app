@@ -35,7 +35,7 @@ export default async function AdminUserPage({
   const detail = await loadUserDetail(id);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10">
+    <div className="control-room mx-auto max-w-6xl px-5 py-8">
       <Link
         href="/admin?tab=analytics"
         className="mb-4 inline-flex items-center gap-1.5 text-[13px] text-[var(--text-tertiary)] transition-colors hover:text-[var(--text-secondary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"

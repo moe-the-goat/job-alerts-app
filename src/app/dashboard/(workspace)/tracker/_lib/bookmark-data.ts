@@ -77,8 +77,7 @@ export async function loadBookmarks(userId: string): Promise<Bookmark[]> {
  *
  * Three scoped queries: the latest run id, that run's valid results, and the
  * user's existing bookmark targets (diffed in memory). At this scale that's
- * simpler and cheaper than a NOT IN subquery over the API. `is_valid = true`
- * keeps the lower-ranked summary rows out of the picker.
+ * simpler and cheaper than a NOT IN subquery over the API. Offer the same review leads and approvals as the shortlist.
  */
 export async function loadLatestRunBookmarkableJobs(
   userId: string,
@@ -102,10 +101,10 @@ export async function loadLatestRunBookmarkableJobs(
   const [resultsRes, bookmarkedRes] = await Promise.all([
     supabase
       .from("job_results")
-      .select("id, title, company, location, match_percentage, created_at")
+      .select("id, title, company, location, match_percentage, created_at, ai_evaluated")
       .eq("user_id", userId)
       .eq("run_id", run.id)
-      .eq("is_valid", true)
+      .or("and(ai_evaluated.eq.true,is_valid.eq.true),and(ai_evaluated.eq.false,is_valid.is.null)")
       .order("match_percentage", { ascending: false, nullsFirst: false })
       .returns<BookmarkableJob[]>(),
     supabase

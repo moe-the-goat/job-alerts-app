@@ -16,7 +16,7 @@ export function OnboardingStrip({ state, senderEmail }: OnboardingStripProps) {
 
   return (
     <>
-      <div className="animate-fade-in-up max-w-2xl">
+      <div className="welcome-letter animate-fade-in-up">
         <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-muted)] bg-[var(--bg-elevated)]/60 px-3 py-1 text-xs text-[var(--text-secondary)]">
           <Hammer className="h-3 w-3 text-[var(--accent-400)]" />
           Getting set up
@@ -25,8 +25,7 @@ export function OnboardingStrip({ state, senderEmail }: OnboardingStripProps) {
           Welcome, {user.email?.split("@")[0]}
         </h1>
         <p className="mt-4 text-base leading-relaxed text-[var(--text-secondary)]">
-          Two quick steps and the morning email turns on. You can come back and
-          change any of this later.
+          Add your CV and choose what you want in your first shortlist.
         </p>
       </div>
 
@@ -37,7 +36,7 @@ export function OnboardingStrip({ state, senderEmail }: OnboardingStripProps) {
         <OnboardingStep
           index={1}
           title="Upload your CV"
-          body="We score every job we find against this. Required."
+          body="Your skills and experience guide the search."
           done={hasCv}
           active={step === "cv"}
           href="/onboarding/cv"

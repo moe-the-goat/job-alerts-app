@@ -22,7 +22,7 @@ export function Board({ bookmarks }: { bookmarks: Bookmark[] }) {
     // A real kanban: columns keep a usable fixed width and the BOARD scrolls
     // horizontally. The old 6-across grid squeezed each column to ~170px,
     // which crushed the cards (truncated titles, overflowing controls).
-    <div className="flex gap-3 overflow-x-auto pb-3">
+    <div className="application-board flex gap-3 overflow-x-auto pb-3">
       {BOOKMARK_STATUSES.map((status) => {
         const items = byStatus.get(status) ?? [];
         return (

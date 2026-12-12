@@ -26,7 +26,7 @@ export default async function ClaimPage({
   return (
     <AuthShell
       title="Set up your account"
-      subtitle="You're approved. Enter your email and we'll send you a one-time code to finish setting up."
+      subtitle="Already approved? Enter the email from your invitation to get a one-time setup code."
     >
       <ClaimForm
         initialEmail={email ?? ""}

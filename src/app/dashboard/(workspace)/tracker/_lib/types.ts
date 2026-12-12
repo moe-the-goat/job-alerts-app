@@ -65,6 +65,7 @@ export interface Bookmark {
 // A job_result the user could still bookmark (not yet in their tracker) —
 // powers the "Add from results" picker.
 export interface BookmarkableJob {
+  ai_evaluated?: boolean;
   id: number;
   title: string | null;
   company: string | null;

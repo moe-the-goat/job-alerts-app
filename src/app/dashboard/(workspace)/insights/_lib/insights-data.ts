@@ -132,7 +132,7 @@ export async function loadInsights(userId: string): Promise<InsightsData> {
       const c = j.company.trim();
       if (c) companyCounts.set(c, (companyCounts.get(c) ?? 0) + 1);
     }
-    if (j.ai_evaluated && j.match_percentage != null) {
+    if (j.match_percentage != null) {
       const m = Math.max(0, Math.min(100, j.match_percentage));
       matchSum += m;
       matchN += 1;

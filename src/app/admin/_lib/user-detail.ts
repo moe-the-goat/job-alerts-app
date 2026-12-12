@@ -81,6 +81,7 @@ export interface UserDetail {
   runs: UserRun[]; // newest first, capped
   latestResults: UserJobResult[]; // rows from the most recent run, AI-evaluated first
   feedback: UserFeedbackItem[]; // newest first, capped
+  usageMissing?: boolean;
   usage: UserUsageItem[]; // all-time per model, biggest first
   counts: { runs: number; feedback: number };
 }
@@ -128,6 +129,20 @@ export async function loadUserDetail(userId: string): Promise<UserDetail> {
     // No auth lookup — fall back to the id as the display label.
   }
 
+  async function userUsage() {
+    const data: UsageDbRow[] = [];
+    for (;;) {
+      const page = await admin.from("llm_usage_daily")
+        .select("provider, model, requests, tokens", { count: "exact" })
+        .eq("user_id", userId).order("day").order("provider").order("model")
+        .range(data.length, data.length + 499);
+      if (page.error || !page.data) throw new Error("Usage unavailable");
+      data.push(...page.data);
+      if (page.count == null || data.length >= page.count) return {data};
+      if (!page.data.length) throw new Error("Usage incomplete");
+    }
+  }
+
   const [profileRes, prefsRes, searchesRes, runsRes, feedbackRes, usageRes] =
     await Promise.allSettled([
       admin
@@ -159,10 +174,7 @@ export async function loadUserDetail(userId: string): Promise<UserDetail> {
         .eq("user_id", userId)
         .order("submitted_at", { ascending: false })
         .limit(FEEDBACK_LIMIT),
-      admin
-        .from("llm_usage_daily")
-        .select("provider, model, requests, tokens")
-        .eq("user_id", userId),
+      userUsage(),
     ]);
 
   // Profile + CV.
@@ -278,11 +290,13 @@ export async function loadUserDetail(userId: string): Promise<UserDetail> {
   }
 
   // LLM usage (all-time, rolled up per model).
+  out.usageMissing = usageRes.status === "rejected";
   if (usageRes.status === "fulfilled") {
     const rows = (usageRes.value.data as UsageDbRow[] | null) ?? [];
     const byModel = new Map<string, UserUsageItem>();
     for (const r of rows) {
-      const m = byModel.get(r.model) ?? {
+      const key = r.provider + "|" + r.model;
+      const m = byModel.get(key) ?? {
         model: r.model,
         provider: r.provider,
         requests: 0,
@@ -290,7 +304,7 @@ export async function loadUserDetail(userId: string): Promise<UserDetail> {
       };
       m.requests += r.requests ?? 0;
       m.tokens += Number(r.tokens ?? 0);
-      byModel.set(r.model, m);
+      byModel.set(key, m);
     }
     out.usage = [...byModel.values()].sort((a, b) => b.requests - a.requests);
   }

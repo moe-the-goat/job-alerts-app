@@ -162,6 +162,7 @@ function Picker({
                       </div>
                       <div className="truncate text-[11px] text-[var(--text-tertiary)]">
                         {job.company ?? "Unknown company"}
+                        {job.ai_evaluated === false && " · Review lead"}
                         {job.match_percentage != null && ` · ${job.match_percentage}%`}
                       </div>
                     </div>

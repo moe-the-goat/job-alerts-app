@@ -164,6 +164,7 @@ export async function callTailorLlm(
   apiKey: string,
   maxTokens: number,
   jsonMode = false,
+  usage?: { tokens?: number; headers?: Headers },
 ): Promise<string> {
   const body: Record<string, unknown> = {
     model: TAILOR_MODEL,
@@ -185,11 +186,15 @@ export async function callTailorLlm(
     cache: "no-store",
   });
   if (!res.ok) {
+    if (usage) usage.headers = res.headers;
     throw new Error(`Groq ${res.status}`);
   }
+  if (usage) usage.headers = res.headers;
   const data = (await res.json()) as {
+    usage?: { total_tokens?: number };
     choices?: { message?: { content?: string } }[];
   };
+  if (usage) usage.tokens = data.usage?.total_tokens;
   const content = data.choices?.[0]?.message?.content?.trim();
   if (!content) throw new Error("Groq returned an empty response");
   return content;
