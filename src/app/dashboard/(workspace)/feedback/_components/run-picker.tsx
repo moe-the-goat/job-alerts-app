@@ -21,7 +21,7 @@ export function RunPicker({ runs, activeRunId }: RunPickerProps) {
   function handleChange(e: React.ChangeEvent<HTMLSelectElement>) {
     const next = e.target.value;
     startTransition(() => {
-      const search = next ? `?run=${next}` : "";
+      const search = next !== String(runs[0]?.id) ? `?run=${next}` : "";
       router.push(`/dashboard/feedback${search}`);
     });
   }
@@ -58,7 +58,7 @@ export function RunPicker({ runs, activeRunId }: RunPickerProps) {
 function formatLabel(run: RunSummary): string {
   const when = formatRelative(run.started_at);
   if (run.status === "success") {
-    return `${when} · ${run.approved} approved`;
+    return [when, run.approved + " approved", (run.lower_ranked ?? 0) + " leads"].join(" · ");
   }
   return `${when} · ${run.status}`;
 }

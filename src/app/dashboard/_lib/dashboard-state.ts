@@ -13,6 +13,7 @@ export interface LastRun {
   ai_evaluated: number;
   approved: number;
   lower_ranked: number;
+  email_status?: "sent" | "failed" | "none" | "skipped" | null;
 }
 
 export interface DashboardState {
@@ -104,7 +105,7 @@ export const loadDashboardState = cache(async (): Promise<DashboardState> => {
     supabase
       .from("runs")
       .select(
-        "id, status, started_at, ended_at, scraped, filtered, ai_evaluated, approved, lower_ranked",
+        "id, status, started_at, ended_at, scraped, filtered, ai_evaluated, approved, lower_ranked, email_status",
       )
       .eq("user_id", user.id)
       .order("started_at", { ascending: false })
@@ -124,6 +125,7 @@ export const loadDashboardState = cache(async (): Promise<DashboardState> => {
   const activeSearches = searchesRes.count ?? 0;
   const isActive = prefs?.is_active ?? false;
   const ready = hasCv && hasPrefs && activeSearches > 0 && isActive;
+  if (lastRunRes.error) throw new Error("Could not load the latest run.");
   const lastRun = (lastRunRes.data as LastRun | null) ?? null;
 
   return {

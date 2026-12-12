@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import type { HealthStats } from "../_lib/analytics";
 import { resetStalledRunAction } from "../actions";
-import { Card, Pill, fmtAgo, fmtTime } from "./ui";
+import { Pill, fmtAgo, fmtTime } from "./ui";
 
 /**
  * Operational-health panel — the first thing the admin sees. A single status
@@ -24,7 +24,7 @@ import { Card, Pill, fmtAgo, fmtTime } from "./ui";
 export function HealthPanel({ data }: { data: HealthStats }) {
   const issues =
     data.stalled.length +
-    data.errorGroups.reduce((n, g) => n + g.count, 0) +
+    data.currentFailedUsers +
     data.zeroResultUsers.length +
     data.overdueUsers.length +
     data.emailFailures.length;
@@ -44,12 +44,19 @@ export function HealthPanel({ data }: { data: HealthStats }) {
 
 /** One-line system summary. Counts each problem class; green when all zero. */
 function StatusBanner({ data, issues }: { data: HealthStats; issues: number }) {
+  if (data.incomplete) {
+    return (
+      <p role="status" className="text-sm text-[var(--warning-400)]">
+        Some run or account data could not be loaded. Health checks are incomplete.
+      </p>
+    );
+  }
   if (issues === 0) {
     return (
       <div className="flex items-center gap-2 rounded-lg border border-[var(--success-400)]/30 bg-[var(--success-400)]/[0.06] px-4 py-3">
         <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--success-400)]" />
         <span className="text-[13px] text-[var(--text-secondary)]">
-          All clear — no stalled runs, errors, email failures, empty deliveries, or overdue users.
+          No current run or delivery issues.
         </span>
       </div>
     );
@@ -57,7 +64,7 @@ function StatusBanner({ data, issues }: { data: HealthStats; issues: number }) {
 
   const chips: { label: string; n: number }[] = [
     { label: "stalled", n: data.stalled.length },
-    { label: "failing", n: data.errorGroups.reduce((s, g) => s + g.count, 0) },
+    { label: "failing", n: data.currentFailedUsers },
     { label: "email failed", n: data.emailFailures.length },
     { label: "no results", n: data.zeroResultUsers.length },
     { label: "overdue", n: data.overdueUsers.length },
@@ -168,12 +175,13 @@ function ErrorsBlock({ groups }: { groups: HealthStats["errorGroups"] }) {
       <BlockHead
         icon={<XCircle className="h-3.5 w-3.5 text-[var(--danger-400)]" />}
         title="Failures by cause"
-        hint="grouped from failed runs"
+        hint="current and past runs"
       />
       <div className="flex flex-wrap gap-2">
         {groups.map((g) => (
-          <span key={g.signature} title={g.sample}>
-            <Pill label={g.signature} count={g.count} tone="danger" />
+          <span key={g.signature} title={g.sample} className="inline-flex flex-wrap gap-2">
+            {g.current > 0 && <Pill label={g.signature + " · current"} count={g.current} tone="danger" />}
+            {g.count > g.current && <Pill label={g.signature + " · past"} count={g.count - g.current} />}
           </span>
         ))}
       </div>
@@ -211,8 +219,8 @@ function ZeroResultBlock({ rows }: { rows: HealthStats["zeroResultUsers"] }) {
     <div>
       <BlockHead
         icon={<PackageOpen className="h-3.5 w-3.5 text-[var(--warning-400)]" />}
-        title="Delivered nothing"
-        hint="last run succeeded but approved 0 jobs"
+        title="No saved results"
+        hint="last run saved zero approved matches and zero review leads"
       />
       <div className="space-y-1.5">
         {rows.map((r) => (

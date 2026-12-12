@@ -103,6 +103,19 @@ describe("<ResultsGrid />", () => {
     expect(screen.getByText("Acme")).toBeInTheDocument();
   });
 
+  it("shows an actionable lead with its posting, evidence, and specific feedback", async () => {
+    renderGrid([job({ reviewLead: true, ai_verdict: "Hiring area needs confirmation.\nCheck the degree requirement." })]);
+    expect(screen.getByRole("heading", { name: "Review leads" })).toBeInTheDocument();
+    expect(screen.queryByText("This run\u0027s picks")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("Frontend Engineer"));
+    expect(screen.getByRole("link", { name: /Open job posting/ })).toHaveAttribute("href", "https://example.com/job/1");
+    expect(screen.getByText(/Check the degree requirement/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Degree requirement" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/feedback", expect.objectContaining({
+      body: JSON.stringify({ job_result_id: 1, feedback_type: "not_relevant", note: "Degree requirement" }),
+    })));
+  });
+
   it("expands a row in place on click, revealing the AI verdict", () => {
     renderGrid([job()]);
     expect(screen.queryByTestId("row-detail-1")).not.toBeInTheDocument();
@@ -265,4 +278,18 @@ describe("<ResultsGrid />", () => {
       ),
     );
   });
+});
+
+it("shows seven review leads with percentage estimates and no approved section", () => {
+  renderGrid(Array.from({ length: 7 }, (_, i) =>
+    job({ id: i + 1, title: "Role " + i, ai_verdict: null, reviewLead: true })));
+  expect(screen.getAllByRole("listitem")).toHaveLength(7);
+  expect(screen.getAllByText("91%")).toHaveLength(7);
+  expect(screen.getByText(/CV fit is an estimate/)).toBeInTheDocument();
+});
+
+it("follows visible section order when navigating with J", () => {
+  renderGrid([job({ id: 1, origin: "global" }), job({ id: 2, origin: "local", title: "Local job" })]);
+  fireEvent.keyDown(window, { key: "j" });
+  expect(screen.getByText("Local job").closest("[data-focused]")).not.toBeNull();
 });

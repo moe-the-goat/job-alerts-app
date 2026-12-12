@@ -48,21 +48,27 @@ export default async function FeedbackTab({ searchParams }: FeedbackPageProps) {
     );
   }
 
-  if (activeRun.status === "success" && activeRun.approved === 0) {
-    return (
-      <ZeroApprovedState
-        runs={runs}
-        activeRun={activeRun}
-      />
-    );
-  }
-
   const jobs = await loadJobsForRun(state.user.id, activeRun.id);
+  if (jobs.length === 0) {
+    return <EmptyRunState runs={runs} activeRun={activeRun} />;
+  }
+  const reviewCount = jobs.filter((job) => job.reviewLead).length;
 
   return (
     <div className="space-y-5">
-      <FeedbackHeader runs={runs} activeRun={activeRun} jobCount={jobs.length} />
-      <ResultsGrid jobs={jobs} />
+      <FeedbackHeader
+        runs={runs}
+        activeRun={activeRun}
+        approved={jobs.length - reviewCount}
+        reviewCount={reviewCount}
+      />
+      {(activeRun.approved !== jobs.length - reviewCount || activeRun.lower_ranked !== reviewCount) && (
+        <p role="status" className="text-sm text-[var(--text-secondary)]">
+          This run recorded {activeRun.approved} approved and {activeRun.lower_ranked} review leads.
+          Only {jobs.length} saved results are available now.
+        </p>
+      )}
+      <ResultsGrid key={activeRun.id} jobs={jobs} />
     </div>
   );
 }
@@ -70,21 +76,22 @@ export default async function FeedbackTab({ searchParams }: FeedbackPageProps) {
 function FeedbackHeader({
   runs,
   activeRun,
-  jobCount,
+  approved,
+  reviewCount,
 }: {
   runs: RunSummary[];
   activeRun: RunSummary;
-  jobCount: number;
+  approved: number;
+  reviewCount: number;
 }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-3">
       <div>
         <h2 className="text-[20px] font-semibold tracking-tight text-[var(--text-primary)]">
-          {isToday(activeRun.started_at) ? "Today's picks" : "Run picks"}
+          Run results
         </h2>
         <p className="mt-0.5 text-[12.5px] text-[var(--text-tertiary)]">
-          {jobCount} job{jobCount === 1 ? "" : "s"} scored against your CV ·
-          react to tune tomorrow.
+          {approved} approved · {reviewCount} review {reviewCount === 1 ? "lead" : "leads"}
         </p>
       </div>
       <RunPicker runs={runs} activeRunId={activeRun.id} />
@@ -99,17 +106,16 @@ function EmptyState({ frequencyHours }: { frequencyHours: number | null }) {
         <Inbox className="h-5 w-5" />
       </div>
       <h2 className="mt-4 text-[17px] font-semibold tracking-tight text-[var(--text-primary)]">
-        Your first morning is on the way
+        Waiting for your first run
       </h2>
       <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-[var(--text-secondary)]">
-        We&apos;re {cadenceLabel(frequencyHours)}. Once the first run finishes,
-        the picks land here and in your inbox at the same time.
+        We&apos;re {cadenceLabel(frequencyHours)}. Saved jobs appear here. Your email minimum may filter some of them out.
       </p>
     </div>
   );
 }
 
-function ZeroApprovedState({
+function EmptyRunState({
   runs,
   activeRun,
 }: {
@@ -120,22 +126,23 @@ function ZeroApprovedState({
     <div className="space-y-5">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h2 className="text-[17px] font-semibold tracking-tight text-[var(--text-primary)]">
-          No picks this run
+          {activeRun.approved + activeRun.lower_ranked > 0 ? "Saved results unavailable" : "No results this run"}
         </h2>
         <RunPicker runs={runs} activeRunId={activeRun.id} />
       </div>
       <div className="rounded-xl border border-dashed border-[var(--border-muted)] bg-[var(--bg-elevated)]/30 px-6 py-10 text-center">
         <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-          The run finished, but nothing cleared the AI verdict bar. This
-          happens on quiet days — try a previous run from the picker, or widen
-          your search terms in{" "}
-          <a
-            href="/preferences"
-            className="text-[var(--accent-400)] underline-offset-4 hover:underline"
-          >
-            Preferences
-          </a>
-          .
+          {activeRun.approved + activeRun.lower_ranked > 0 ? (
+            <>The run recorded {activeRun.approved} approved and {activeRun.lower_ranked} review leads,
+            but the individual postings are unavailable. Older listings may have expired.</>
+          ) : (
+            <>
+              This run saved no approved matches or review leads. Try a previous run or adjust your{" "}
+              <a href="/preferences" className="text-[var(--accent-400)] underline-offset-4 hover:underline">
+                search preferences
+              </a>.
+            </>
+          )}
         </p>
       </div>
     </div>
@@ -153,7 +160,7 @@ function FailedState({
     <div className="space-y-5">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h2 className="text-[17px] font-semibold tracking-tight text-[var(--text-primary)]">
-          Last run failed
+          Run failed
         </h2>
         <RunPicker runs={runs} activeRunId={activeRun.id} />
       </div>
@@ -198,8 +205,7 @@ function RunningState({
         <RunPicker runs={runs} activeRunId={activeRun.id} />
       </div>
       <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/30 px-6 py-10 text-center text-sm text-[var(--text-secondary)]">
-        Picks will appear here as soon as the worker finishes. Refresh the page
-        in a few minutes — runs typically take 5 to 7 minutes.
+        Results will appear here when processing finishes. This page refreshes automatically.
       </div>
     </div>
   );
@@ -216,7 +222,7 @@ function cadenceLabel(hours: number | null): string {
     case 1:
       return "scoring jobs every hour (debug)";
     case 24:
-      return "scoring jobs every morning";
+      return "scoring jobs daily";
     case 48:
       return "scoring jobs every two days";
     case 168:
@@ -224,14 +230,4 @@ function cadenceLabel(hours: number | null): string {
     default:
       return "scoring jobs on your schedule";
   }
-}
-
-function isToday(iso: string): boolean {
-  const d = new Date(iso);
-  const now = new Date();
-  return (
-    d.getFullYear() === now.getFullYear() &&
-    d.getMonth() === now.getMonth() &&
-    d.getDate() === now.getDate()
-  );
 }

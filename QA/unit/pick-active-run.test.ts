@@ -1,11 +1,4 @@
-/**
- * Locks the run-selection logic that decides which run /dashboard/feedback
- * shows by default. The priority is intentional:
- *   1. Honor an explicit ?run=<id> if the user owns it.
- *   2. Most-recent successful run with approved > 0 (the meaningful default).
- *   3. Any most-recent run (so failed / running / empty states still render).
- *   4. null when the user has never had a run.
- */
+/** Selects the latest run unless the user explicitly chooses a run they own. */
 import { describe, it, expect } from "vitest";
 import { pickActiveRun } from "@/app/dashboard/(workspace)/feedback/_lib/feedback-data";
 import type { RunSummary } from "@/app/dashboard/(workspace)/feedback/_lib/types";
@@ -16,6 +9,7 @@ function run(over: Partial<RunSummary>): RunSummary {
     status: "success",
     started_at: "2026-05-27T09:00:00Z",
     approved: 5,
+    lower_ranked: 0,
     ...over,
   };
 }
@@ -36,13 +30,18 @@ describe("pickActiveRun", () => {
     expect(pickActiveRun(runs, 999)?.id).toBe(3);
   });
 
-  it("prefers the most recent success-with-approved over more recent failures", () => {
+  it("defaults to the latest run even when older runs have approvals", () => {
     const runs: RunSummary[] = [
       run({ id: 10, status: "failed", approved: 0, started_at: "2026-05-27T10:00:00Z" }),
       run({ id: 9, status: "success", approved: 0, started_at: "2026-05-27T09:00:00Z" }),
       run({ id: 8, status: "success", approved: 7, started_at: "2026-05-27T08:00:00Z" }),
     ];
-    expect(pickActiveRun(runs, null)?.id).toBe(8);
+    expect(pickActiveRun(runs, null)?.id).toBe(10);
+  });
+
+  it("keeps the latest lead-only run visible when an older run has approvals", () => {
+    const runs = [run({ id: 3, approved: 0, lower_ranked: 12 }), run({ id: 2, approved: 10 })];
+    expect(pickActiveRun(runs, null)?.id).toBe(3);
   });
 
   it("returns the most recent run when no success-with-approved exists (so failed-state still renders)", () => {

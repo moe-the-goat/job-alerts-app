@@ -198,6 +198,7 @@ export function UserDetailView({ detail }: { detail: UserDetail }) {
                   <th className="py-1.5 pr-3 font-medium tabular-nums">Scraped</th>
                   <th className="py-1.5 pr-3 font-medium tabular-nums">Eval</th>
                   <th className="py-1.5 pr-3 font-medium tabular-nums">Approved</th>
+                  <th className="py-1.5 pr-3 font-medium tabular-nums">Review leads</th>
                   <th className="py-1.5 pr-3 font-medium">Email</th>
                 </tr>
               </thead>
@@ -215,6 +216,7 @@ export function UserDetailView({ detail }: { detail: UserDetail }) {
                     <td className="py-1.5 pr-3 tabular-nums text-[var(--text-secondary)]">{r.scraped}</td>
                     <td className="py-1.5 pr-3 tabular-nums text-[var(--text-secondary)]">{r.aiEvaluated}</td>
                     <td className="py-1.5 pr-3 tabular-nums text-[var(--text-secondary)]">{r.approved}</td>
+                    <td className="py-1.5 pr-3 tabular-nums text-[var(--text-secondary)]">{r.lowerRanked}</td>
                     <td className="py-1.5 pr-3">
                       <EmailStatus status={r.emailStatus} error={r.emailError} />
                     </td>
@@ -243,7 +245,7 @@ export function UserDetailView({ detail }: { detail: UserDetail }) {
                   {j.matchPercentage !== null && (
                     <span className="tabular-nums text-[var(--text-tertiary)]">{j.matchPercentage}%</span>
                   )}
-                  {!j.aiEvaluated && <span className="text-[10.5px] text-[var(--text-tertiary)]">lower-ranked</span>}
+                  {!j.aiEvaluated && <span className="text-[10.5px] text-[var(--text-tertiary)]">review lead</span>}
                   {j.jobUrl && (
                     <a href={j.jobUrl} target="_blank" rel="noopener noreferrer" className="text-[var(--text-tertiary)] hover:text-[var(--accent-400)]">
                       <ExternalLink className="h-3.5 w-3.5" />

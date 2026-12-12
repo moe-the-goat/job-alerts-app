@@ -53,10 +53,10 @@ function fd(mode: string, id: number | string = 7) {
   return f;
 }
 
-function wire({ cached = null, used = 0 }: { cached?: unknown; used?: number } = {}) {
+function wire({ cached = null, used = 0, countError = null }: { cached?: unknown; used?: number; countError?: { message: string } | null } = {}) {
   const tailorChain = chain({
     single: cached ? { data: cached, error: null } : { data: null, error: null },
-    awaited: { count: used, error: null },
+    awaited: { count: countError ? null : used, error: countError },
   });
   fromMock.mockImplementation((table: string) => {
     if (table === "job_results") return chain({ single: JOB_ROW });
@@ -112,6 +112,14 @@ describe("tailorCvAction", () => {
     expect(res.content).toBe("CACHED RESULT");
     expect(fetch).not.toHaveBeenCalled();
     expect(t.insert).not.toHaveBeenCalled();
+  });
+
+  it("stops before calling the LLM when the daily allowance cannot be read", async () => {
+    wire({ countError: { message: "temporary database failure" } });
+    const res = await tailorCvAction(undefined, fd("recreate"));
+    expect(res.ok).toBe(false);
+    expect(res.error).toMatch(/budget|allowance/i);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("enforces the daily recreate cap", async () => {

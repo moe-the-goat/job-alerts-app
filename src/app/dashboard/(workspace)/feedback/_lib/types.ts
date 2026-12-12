@@ -19,6 +19,7 @@ export interface RunSummary {
   status: "running" | "success" | "failed" | "skipped";
   started_at: string;
   approved: number;
+  lower_ranked: number;
 }
 
 export interface JobResult {
@@ -57,4 +58,5 @@ export interface JobWithFeedback extends JobResult {
    * replaces any earlier one rather than stacking.
    */
   feedback: FeedbackType | null;
+  reviewLead?: boolean;
 }

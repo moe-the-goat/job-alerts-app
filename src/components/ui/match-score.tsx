@@ -82,7 +82,7 @@ export function MatchScore({
         className,
       )}
     >
-      {clamped}
+      {clamped}%
     </span>
   );
 
