@@ -100,3 +100,8 @@ describe("loadInsights", () => {
     expect(a.daily[a.daily.length - 1].day).toBe(todayJeru);
   });
 });
+
+it("includes scored review leads in CV fit", async () => {
+  tables.job_results = [{company: "Example", match_percentage: 84, ai_evaluated: false, created_at: TODAY}];
+  expect((await loadInsights("u1")).totals.avgMatch).toBe(84);
+});

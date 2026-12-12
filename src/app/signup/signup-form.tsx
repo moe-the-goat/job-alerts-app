@@ -29,9 +29,7 @@ export function SignupForm() {
         <div className="mt-5 flex w-full items-start gap-2.5 rounded-lg border border-[var(--accent-500)]/40 bg-[var(--accent-500)]/10 px-3.5 py-3 text-left">
           <MailWarning className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-400)]" />
           <p className="text-sm font-medium leading-relaxed text-[var(--text-primary)]">
-            Check your spam or junk folder. Our approval or rejection email
-            often lands there — if you don&rsquo;t see it in your inbox, look in
-            spam and mark it &ldquo;Not spam&rdquo; so future emails arrive.
+            Look for the decision in your inbox or spam folder.
           </p>
         </div>
 
@@ -57,8 +55,7 @@ export function SignupForm() {
   return (
     <form action={formAction} className="space-y-4">
       <p className="text-xs leading-relaxed text-[var(--text-tertiary)]">
-        Job Alerts is in a small closed beta. Request access below — we&rsquo;ll
-        review it and, if approved, email you an invite to finish setting up.
+        We review each request. If approved, you’ll receive an email to set up your account.
       </p>
       <div className="grid grid-cols-2 gap-3">
         <Input

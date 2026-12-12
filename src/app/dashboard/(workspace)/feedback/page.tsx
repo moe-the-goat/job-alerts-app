@@ -11,7 +11,7 @@ import {
 import type { RunSummary } from "./_lib/types";
 
 export const metadata: Metadata = {
-  title: "Feedback · Dashboard",
+  title: "Shortlist · Dashboard",
 };
 
 interface FeedbackPageProps {
@@ -88,7 +88,7 @@ function FeedbackHeader({
     <div className="flex flex-wrap items-baseline justify-between gap-3">
       <div>
         <h2 className="text-[20px] font-semibold tracking-tight text-[var(--text-primary)]">
-          Run results
+          Job shortlist
         </h2>
         <p className="mt-0.5 text-[12.5px] text-[var(--text-tertiary)]">
           {approved} approved · {reviewCount} review {reviewCount === 1 ? "lead" : "leads"}

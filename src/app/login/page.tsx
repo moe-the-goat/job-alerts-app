@@ -23,7 +23,7 @@ export default async function LoginPage({
   return (
     <AuthShell
       title="Welcome back"
-      subtitle="Sign in to see today's matches."
+      subtitle="Sign in to review your shortlist."
       footer={
         <>
           New here?{" "}
@@ -31,7 +31,7 @@ export default async function LoginPage({
             href="/signup"
             className="font-medium text-[var(--text-primary)] underline-offset-4 hover:underline"
           >
-            Create an account
+            Request access
           </Link>
         </>
       }

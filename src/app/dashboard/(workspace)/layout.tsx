@@ -17,7 +17,10 @@ export default async function WorkspaceLayout({
 
   return (
     <WorkspaceProvider>
-      <div className="animate-fade-in space-y-5">
+      <div className="workspace space-y-6">
+        <header className="dispatch">
+          <div><p className="caption">Job Alerts</p><h1>Your workspace</h1></div>
+        </header>
         <StatsStrip
           lastRun={state.lastRun}
           nextRunAt={state.nextRunAt}
@@ -27,7 +30,7 @@ export default async function WorkspaceLayout({
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_260px]">
           <div className="min-w-0">
             <WorkspaceTabs />
-            <div className="pt-6">{children}</div>
+            <div className="pt-6 view-pane">{children}</div>
           </div>
 
           <Sidebar state={state} />

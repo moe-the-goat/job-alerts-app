@@ -293,3 +293,13 @@ it("follows visible section order when navigating with J", () => {
   fireEvent.keyDown(window, { key: "j" });
   expect(screen.getByText("Local job").closest("[data-focused]")).not.toBeNull();
 });
+
+it("filters saved roles by location and restores them without a reload", () => {
+  renderGrid([job({ location: "Nablus" }), job({ id: 2, title: "Accountant" })]);
+  const field = screen.getByRole("searchbox");
+  fireEvent.change(field, { target: { value: "nablus" } });
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  fireEvent.change(field, { target: { value: "missing" } });
+  fireEvent.click(screen.getByText("Clear search"));
+  expect(screen.getAllByRole("listitem")).toHaveLength(2);
+});

@@ -281,14 +281,14 @@ export function UserDetailView({ detail }: { detail: UserDetail }) {
       </Card>
 
       {/* LLM usage */}
-      <Card title="LLM usage (all-time)">
-        {detail.usage.length === 0 ? (
+      <Card title="AI usage · All history">
+        {detail.usageMissing ? <Empty>Usage could not be loaded.</Empty> : detail.usage.length === 0 ? (
           <Empty>No recorded usage.</Empty>
         ) : (
           <div className="space-y-1.5">
             {detail.usage.map((u) => (
-              <div key={u.model} className="flex items-center justify-between rounded-md border border-[var(--border-muted)]/50 bg-[var(--bg-elevated)]/30 px-3 py-2 text-[12.5px]">
-                <span className="text-[var(--text-secondary)]">{u.model}</span>
+              <div key={u.provider + u.model} className="flex items-center justify-between rounded-md border border-[var(--border-muted)]/50 bg-[var(--bg-elevated)]/30 px-3 py-2 text-[12.5px]">
+                <span className="text-[var(--text-secondary)]">{u.provider} · {u.model}</span>
                 <span className="font-mono text-[11.5px] text-[var(--text-tertiary)]">
                   {fmtNum(u.requests)} req{u.tokens > 0 ? ` · ${fmtNum(u.tokens)} tok` : ""}
                 </span>

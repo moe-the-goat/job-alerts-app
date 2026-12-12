@@ -44,7 +44,7 @@ export default async function AdminPage({
   const tab = (await searchParams).tab === "analytics" ? "analytics" : "requests";
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10">
+    <div className="control-room mx-auto max-w-6xl px-5 py-8">
       <Link
         href="/dashboard"
         className="mb-4 inline-flex items-center gap-1.5 text-[13px] text-[var(--text-tertiary)] transition-colors hover:text-[var(--text-secondary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
@@ -53,12 +53,13 @@ export default async function AdminPage({
         Back to dashboard
       </Link>
       <h1 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-        Admin
+        Operations
       </h1>
 
       <nav className="mt-4 flex gap-1 border-b border-[var(--border-muted)]">
         <TabLink href="/admin" active={tab === "requests"} label="Access requests" />
         <TabLink href="/admin?tab=analytics" active={tab === "analytics"} label="Analytics" />
+        <Link className="px-3 py-2 text-[var(--accent-400)]" href="/admin?tab=analytics#ai-usage">AI usage</Link>
       </nav>
 
       <div className="mt-6">

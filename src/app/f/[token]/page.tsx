@@ -94,7 +94,7 @@ export default async function EmailFeedbackPage({
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-8 sm:py-12">
-      <header>
+      <header className="feedback-letter">
         <h1 className="text-[22px] font-semibold tracking-tight text-[var(--text-primary)]">
           Rate these jobs
         </h1>

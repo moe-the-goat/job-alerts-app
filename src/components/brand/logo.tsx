@@ -29,7 +29,7 @@ export function Logo({
   const inner = (
     <span
       className={cn(
-        "inline-flex items-center gap-2 font-semibold tracking-tight",
+        "wordmark inline-flex items-center gap-2 font-semibold tracking-tight",
         tone === "onMast"
           ? "text-[var(--mast-fg)]"
           : "text-[var(--text-primary)]",
@@ -53,31 +53,10 @@ export function Logo({
   );
 }
 
-/**
- * The mark: the "horizon tile" — a sun half-risen over a navy horizon inside a
- * rounded app tile. It literalizes the product story (results delivered at
- * sunrise) and reads at every size, from favicon to email avatar. Its brand
- * colors are fixed literals in both themes — a logo is constant — so the navy
- * tile and amber sun do NOT read from tokens. The horizon band is drawn as a
- * path with rounded bottom corners so it never pokes past the tile's radius.
- */
 export function LogoMark({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      className={cn("shrink-0", className)}
-      fill="none"
-    >
-      {/* sky tile */}
-      <rect x="2" y="2" width="20" height="20" rx="5.5" fill="#1f3a5f" />
-      {/* the rising sun — its lower half is hidden by the horizon band below */}
-      <circle cx="12" cy="13.5" r="4.2" fill="#e0801f" />
-      {/* horizon band: square top, bottom corners rounded to the tile radius */}
-      <path
-        d="M2 13.5 L22 13.5 L22 16.5 A5.5 5.5 0 0 1 16.5 22 L7.5 22 A5.5 5.5 0 0 1 2 16.5 Z"
-        fill="#0d1b30"
-      />
-    </svg>
-  );
+  return <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+    <circle cx="16" cy="16" r="16" fill="#f86a28"/>
+    <path d="M4 14 28 7 17 24l-4-6-3 4v-6Z" fill="#fff8e5"/>
+    <path d="m10 16 18-9-15 11-3 4Z" fill="#173f87"/>
+  </svg>;
 }

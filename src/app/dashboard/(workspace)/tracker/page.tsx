@@ -25,7 +25,7 @@ export default async function TrackerTab() {
           </h2>
           <p className="mt-0.5 text-[12.5px] text-[var(--text-tertiary)]">
             {bookmarks.length === 0
-              ? "Bookmark jobs from Feedback or add them here — then move each one down the pipeline."
+              ? "Save a role from your shortlist or add one here."
               : `${bookmarks.length} job${bookmarks.length === 1 ? "" : "s"} tracked · move each card as it progresses.`}
           </p>
         </div>
@@ -57,7 +57,7 @@ function EmptyState() {
       <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-[var(--text-secondary)]">
         Hit{" "}
         <span className="font-medium text-[var(--text-primary)]">Bookmark</span> on
-        a job in the Feedback tab, or use{" "}
+        a job in your shortlist, or use{" "}
         <span className="font-medium text-[var(--text-primary)]">Add from results</span>{" "}
         above. Each job moves through Saved → Applied → Phone Screen → Interview
         → Offer → Closed.

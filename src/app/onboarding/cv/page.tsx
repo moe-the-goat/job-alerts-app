@@ -26,7 +26,7 @@ export default async function CvOnboardingPage() {
 
   return (
     <AppShell email={user.email}>
-      <div className="mb-8 animate-fade-in-up">
+      <div className="welcome-letter mb-8 animate-fade-in-up">
         <Link
           href="/dashboard"
           className="inline-flex items-center gap-1.5 text-sm text-[var(--text-tertiary)] hover:text-[var(--text-secondary)] transition-colors"
@@ -38,8 +38,7 @@ export default async function CvOnboardingPage() {
           Your CV
         </h1>
         <p className="mt-3 max-w-xl text-base leading-relaxed text-[var(--text-secondary)]">
-          We score every job we find against your CV. Upload a PDF or DOCX, or
-          paste the text directly. You can update it any time.
+          Upload a PDF or DOCX, or paste your CV below.
         </p>
       </div>
 

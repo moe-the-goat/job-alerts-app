@@ -93,6 +93,7 @@ export interface LlmModelUsage {
   peakRpm: number; // max peak across the range (today is the meaningful one)
 }
 export interface LlmUserUsage {
+  provider: string;
   email: string;
   model: string;
   requests: number;
@@ -102,7 +103,28 @@ export interface LlmUsageRange {
   byModel: LlmModelUsage[];
   byUser: LlmUserUsage[];
 }
+export interface UsageBatch {
+  id: string;
+  user_id: string | null;
+  day: string;
+  provider: string;
+  model: string;
+  workflow: string;
+  workflow_run: string | null;
+  requests: number;
+  requests_failed: number;
+  tokens: number;
+  token_reports: number;
+  peak_rpm: number;
+  observed_at: string | null;
+  remaining_requests: number | null;
+  remaining_tokens: number | null;
+}
 export interface LlmUsageStats {
+  missing?: boolean;
+  detailMissing?: boolean;
+  batches?: UsageBatch[];
+  todayKey?: string;
   today: LlmUsageRange;
   week: LlmUsageRange;
   all: LlmUsageRange;
@@ -196,9 +218,9 @@ function jeruDay(at: Date | string): string {
 /** A dense list of the last TREND_DAYS Jerusalem dates, oldest → newest. */
 function trendAxis(): string[] {
   const out: string[] = [];
-  const now = Date.now();
+  const noon = Date.parse(jeruDay(new Date()) + "T12:00:00Z");
   for (let i = TREND_DAYS - 1; i >= 0; i--) {
-    out.push(jeruDay(new Date(now - i * 86_400_000)));
+    out.push(new Date(noon - i * 86_400_000).toISOString().slice(0,10));
   }
   return out;
 }
@@ -298,7 +320,20 @@ export async function loadAdminAnalytics(): Promise<AdminAnalytics> {
   // near-term volume so the dashboard stays accurate. (At true scale these move
   // to date-bounded queries / server-side rollups — see the audit notes.)
   const ROW_CAP = 100_000;
-  const [profilesRes, searchesRes, requestsRes, runsRes, feedbackRes, prefsRes, llmRes] =
+  // Page in stable order. A large limit() alone cannot lift PostgREST's row cap.
+  async function usagePages<T>(table: string, columns: string, keys: string[]) {
+    const data: T[] = [];
+    for (;;) {
+      let query = admin.from(table).select(columns, { count: "exact" });
+      for (const key of keys) query = query.order(key, { ascending: key !== "day" });
+      const page = await query.range(data.length, data.length + 499);
+      if (page.error || !page.data) throw new Error("Usage query failed");
+      data.push(...(page.data as unknown as T[]));
+      if (page.count == null || data.length >= page.count) return { data };
+      if (!page.data.length) throw new Error("Incomplete usage history");
+    }
+  }
+  const [profilesRes, searchesRes, requestsRes, runsRes, feedbackRes, prefsRes, llmRes, batchRes] =
     await Promise.allSettled([
       admin.from("profiles").select("user_id, cv_text, is_whitelisted, created_at").limit(ROW_CAP),
       admin.from("search_queries").select("user_id, is_active").limit(ROW_CAP),
@@ -315,10 +350,12 @@ export async function loadAdminAnalytics(): Promise<AdminAnalytics> {
         .limit(ROW_CAP),
       admin.from("feedback").select("feedback_type, company, submitted_at").limit(ROW_CAP),
       admin.from("preferences").select("user_id, is_active, next_run_at").limit(ROW_CAP),
-      admin
-        .from("llm_usage_daily")
-        .select("user_id, provider, model, day, requests, requests_failed, tokens, peak_rpm")
-        .limit(ROW_CAP),
+      usagePages<LlmUsageRow>("llm_usage_daily",
+        "user_id, provider, model, day, requests, requests_failed, tokens, peak_rpm",
+        ["day", "user_id", "provider", "model"]),
+      usagePages<UsageBatch>("ai_usage_batches",
+        "id,user_id,provider,model,day,requests,requests_failed,tokens,peak_rpm,workflow,workflow_run,token_reports,observed_at,remaining_requests,remaining_tokens",
+        ["day", "id"]),
     ]);
 
   const out: AdminAnalytics = structuredClone(EMPTY);
@@ -441,7 +478,16 @@ export async function loadAdminAnalytics(): Promise<AdminAnalytics> {
   // ---- LLM usage ------------------------------------------------------------
   const llmRows =
     llmRes.status === "fulfilled" ? ((llmRes.value.data as LlmUsageRow[]) ?? []) : [];
+  const batches = batchRes.status === "fulfilled" ? batchRes.value.data : [];
+  // 0031 mirrors user batches into the daily table. Only shared calls are extra.
+  for (const b of batches) {
+    if (b.user_id === null) llmRows.push({ ...b, user_id: "Shared collection" });
+  }
   out.llm = aggregateLlmUsage(llmRows, label);
+  out.llm.missing = llmRes.status === "rejected";
+  out.llm.detailMissing = batchRes.status === "rejected";
+  out.llm.todayKey = todayJeru;
+  out.llm.batches = batches;
 
   // ---- Trends (daily series over the last TREND_DAYS days) ------------------
   out.trends = buildTrends(runs, requests, feedback, llmRows);
@@ -657,29 +703,10 @@ function aggregateLlmUsage(
   rows: LlmUsageRow[],
   label: (userId: string) => string,
 ): LlmUsageStats {
-  // The worker stamps `day` with the JERUSALEM calendar date (the local budget
-  // day). "Today" must match that, or the Today view is empty whenever UTC and
-  // Jerusalem are on different calendar dates. Derive the current Jerusalem date
-  // as YYYY-MM-DD via en-CA (which formats as ISO).
-  const tz = "Asia/Jerusalem";
-  const fmt = new Intl.DateTimeFormat("en-CA", {
-    timeZone: tz,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-  const todayStr = fmt.format(new Date());
-  // Legacy off-by-one: older worker builds stamped `day` as the UTC date of the
-  // Jerusalem-midnight instant, which is always the PREVIOUS calendar day. Accept
-  // that value as "today" too so rows written before the worker fix still show.
-  // Harmless once every row uses the correct date. (Drop after older rows age out.)
-  const prevDay = new Date(`${todayStr}T12:00:00Z`);
-  prevDay.setUTCDate(prevDay.getUTCDate() - 1);
-  const todayLegacyStr = prevDay.toISOString().slice(0, 10);
-  // 7-day inclusive window: today minus 6 days, in the same Jerusalem frame.
-  const weekAgoDate = new Date();
-  weekAgoDate.setUTCDate(weekAgoDate.getUTCDate() - 6);
-  const weekStr = fmt.format(weekAgoDate);
+  const todayStr = jeruDay(new Date());
+  const start = new Date(todayStr + "T12:00:00Z");
+  start.setUTCDate(start.getUTCDate() - 6);
+  const weekStr = start.toISOString().slice(0, 10);
 
   function build(filter: (day: string) => boolean): LlmUsageRange {
     const byModel = new Map<string, LlmModelUsage>();
@@ -694,7 +721,8 @@ function aggregateLlmUsage(
       const tok = Number(r.tokens ?? 0);
       const peak = r.peak_rpm ?? 0;
 
-      const m = byModel.get(r.model) ?? {
+      const modelKey = r.provider + "|" + r.model;
+      const m = byModel.get(modelKey) ?? {
         model: r.model,
         provider: r.provider,
         requests: 0,
@@ -706,11 +734,12 @@ function aggregateLlmUsage(
       m.requestsFailed += fail;
       m.tokens += tok;
       m.peakRpm = Math.max(m.peakRpm, peak);
-      byModel.set(r.model, m);
+      byModel.set(modelKey, m);
 
-      const uKey = `${r.user_id}|${r.model}`;
+      const uKey = `${r.user_id}|${modelKey}`;
       const u = byUser.get(uKey) ?? {
         email: label(r.user_id),
+        provider: r.provider,
         model: r.model,
         requests: 0,
         tokens: 0,
@@ -726,8 +755,8 @@ function aggregateLlmUsage(
   }
 
   return {
-    today: build((d) => d === todayStr || d === todayLegacyStr),
-    week: build((d) => d >= weekStr),
-    all: build(() => true),
+    today: build((d) => d === todayStr),
+    week: build((d) => d >= weekStr && d <= todayStr),
+    all: build((d) => d <= todayStr),
   };
 }

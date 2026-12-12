@@ -18,6 +18,7 @@ function makeQuery(table: string) {
   const eqs: [string, unknown][] = [];
   const orders: { col: string; asc: boolean }[] = [];
   let limit = Infinity;
+  let offset = 0;
 
   const resolve = () => {
     if (failTable === table) return Promise.reject(new Error("boom"));
@@ -33,7 +34,7 @@ function makeQuery(table: string) {
         return o.asc ? cmp : -cmp;
       });
     }
-    if (limit !== Infinity) rows = rows.slice(0, limit);
+    if (limit !== Infinity) rows = rows.slice(offset, offset + limit);
     return Promise.resolve({ data: rows });
   };
 
@@ -45,6 +46,11 @@ function makeQuery(table: string) {
     },
     order: (c: string, opts?: { ascending?: boolean }) => {
       orders.push({ col: c, asc: opts?.ascending !== false });
+      return chain;
+    },
+    range: (from: number, to: number) => {
+      offset = from;
+      limit = to - from + 1;
       return chain;
     },
     limit: (n: number) => {

@@ -1,3 +1,4 @@
+import { Postmark } from "@/components/brand/postmark";
 import { Masthead } from "@/components/layout/masthead";
 
 interface AuthShellProps {
@@ -12,9 +13,10 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
     <div className="relative flex min-h-screen flex-col">
       <Masthead variant="back" />
 
-      <main className="relative z-10 flex flex-1 items-center justify-center px-6 py-12">
-        <div className="w-full max-w-[400px] animate-fade-in-up">
-          <div className="text-center">
+      <main className="entry">
+        <div className="entry-print"><div aria-hidden="true" className="arrival" /><Postmark /></div>
+        <div className="entry-form animate-fade-in-up">
+          <div className="text-left">
             <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
               {title}
             </h1>
@@ -25,7 +27,7 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
             )}
           </div>
 
-          <div className="mt-8 rounded-xl border border-[var(--border-muted)] bg-[var(--bg-elevated)] p-6 shadow-[var(--shadow-raised)]">
+          <div className="mt-8">
             {children}
           </div>
 
