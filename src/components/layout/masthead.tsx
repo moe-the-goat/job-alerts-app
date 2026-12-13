@@ -26,6 +26,7 @@ export function Masthead({ variant, email }: MastheadProps) {
         <nav className="flex items-center gap-1.5">
           {variant === "marketing" && (
             <>
+              <Link className="grove-tour hidden md:inline-flex" href="/#how">How it works</Link>
               <ThemeToggle tone="onMast" />
               <Link
                 href="/login"

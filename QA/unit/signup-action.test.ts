@@ -87,7 +87,7 @@ vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => createAdminClientMock(),
 }));
 
-const sendEmailMock = vi.fn(async (_args: unknown) => ({ ok: true }));
+const sendEmailMock = vi.fn<(message: unknown) => Promise<{ ok: boolean }>>(async () => ({ ok: true }));
 vi.mock("@/lib/email-smtp", () => ({
   sendEmail: (args: unknown) => sendEmailMock(args),
 }));

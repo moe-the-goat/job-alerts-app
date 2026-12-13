@@ -6,18 +6,28 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+let failed = "";
 let tables: Record<string, unknown[]>;
 
 function makeQuery(table: string) {
-  const result = Promise.resolve({ data: tables[table] ?? [] });
+  let from = 0, end = Infinity;
+  const result = () => {
+    const rows = tables[table] ?? [];
+    return Promise.resolve(table === failed ? {data:null,error:{message:"unavailable"}} : {
+      data: rows.slice(from, end),
+      count: rows.filter(r => (r as {feedback_type?:string}).feedback_type === "applied").length,
+    });
+  };
   const chain: Record<string, unknown> = {
     select: () => chain,
     eq: () => chain,
+    gte: () => chain,
+    or: () => chain,
     order: () => chain,
-    limit: () => chain,
-    returns: () => result,
+    range: (start:number, to:number) => { from = start; end = to + 1; return chain; },
+    returns: result,
     then: (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) =>
-      result.then(res, rej),
+      result().then(res, rej),
   };
   return chain;
 }
@@ -32,6 +42,7 @@ const TODAY = new Date().toISOString();
 const OLD = "2020-01-01T00:00:00Z"; // outside the 30-day window
 
 beforeEach(() => {
+  failed = "";
   tables = {
     runs: [
       { started_at: TODAY, status: "success" },
@@ -104,4 +115,23 @@ describe("loadInsights", () => {
 it("includes scored review leads in CV fit", async () => {
   tables.job_results = [{company: "Example", match_percentage: 84, ai_evaluated: false, created_at: TODAY}];
   expect((await loadInsights("u1")).totals.avgMatch).toBe(84);
+});
+
+it("keeps the Jerusalem calendar dense through the spring clock change", async () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date("2026-03-27T21:30:00Z"));
+    const days = (await loadInsights("u1")).daily.map(row => row.day);
+    expect(days.slice(-2)).toEqual(["2026-03-27", "2026-03-28"]);
+  } finally { vi.useRealTimers(); }
+});
+
+it("distinguishes a failed results query from no surfaced roles", async () => {
+  failed = "job_results";
+  expect(await loadInsights("u1")).toMatchObject({unavailable:true});
+});
+
+it("includes results beyond the first response page", async () => {
+  tables.job_results = Array(1001).fill(tables.job_results[0]);
+  expect((await loadInsights("u1")).totals.surfaced).toBe(1001);
 });

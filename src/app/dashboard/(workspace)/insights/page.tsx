@@ -23,7 +23,11 @@ export default async function InsightsTab() {
         </p>
       </div>
 
-      {data.hasAnyRun ? (
+      {data.unavailable ? (
+        <p role="alert" className="text-sm">
+          We couldn’t load your search history. <a className="underline" href="/dashboard/insights">Try again</a>
+        </p>
+      ) : data.hasAnyRun ? (
         <InsightsView data={data} />
       ) : (
         <EmptyState />
