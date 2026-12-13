@@ -55,8 +55,7 @@ export function Logo({
 
 export function LogoMark({ className }: { className?: string }) {
   return <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-    <circle cx="16" cy="16" r="16" fill="#f86a28"/>
-    <path d="M4 14 28 7 17 24l-4-6-3 4v-6Z" fill="#fff8e5"/>
-    <path d="m10 16 18-9-15 11-3 4Z" fill="#173f87"/>
+    <circle cx="16" cy="16" r="16" fill="#e84b1f"/>
+    <path d="M5 17Q17 17 24 6Q26 25 9 24L20 13 7 23Z" fill="#fffae4"/>
   </svg>;
 }

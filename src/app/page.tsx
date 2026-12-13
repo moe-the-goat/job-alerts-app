@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { ArrowDown, ArrowRight } from "lucide-react";
 import { MarketingHeader } from "@/components/layout/marketing-header";
 import { MarketingFooter } from "@/components/layout/marketing-footer";
-import { Postcard } from "@/components/marketing/postcard";
+import { SampleBrief } from "@/components/marketing/sample-brief";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function Home() {
@@ -15,31 +15,34 @@ export default async function Home() {
   return (
     <>
       <MarketingHeader />
-      <main className="edition">
-        <section className="cover">
-          <div className="cover-copy">
-            <div className="air-label">
-              Air mail <span lang="ar">بريد جوي</span>
-            </div>
+      <main className="orchard">
+        <section className="grove">
+          <div className="grove-art" aria-hidden="true" />
+          <div className="grove-copy">
             <h1>
-              Jobs worth <em>opening.</em>
+              Find work
+              <br /> <em>from Palestine.</em>
             </h1>
             <p>
-              Get a shortlist built around your CV. See what fits, what to check
-              and where to apply, straight from your inbox.
+              Get a personal shortlist of local and remote jobs by email. See
+              how each role fits your CV and where you can apply.
             </p>
-            <div className="flex flex-wrap items-center gap-6">
+            <div className="grove-actions">
               <Link className="ink-action" href="/signup">
                 Request access <ArrowRight size={18} />
               </Link>
-              <span className="text-sm text-[var(--text-secondary)]">
-                Private beta · By approval
-              </span>
+              <a href="#sample">
+                Try a shortlist <ArrowDown size={16} />
+              </a>
             </div>
           </div>
-          <Postcard />
         </section>
-        <section className="itinerary" aria-label="How Job Alerts works">
+        <SampleBrief />
+        <section
+          id="how"
+          className="itinerary"
+          aria-label="How Job Alerts works"
+        >
           <h2>How it works</h2>
           <ol>
             <li>

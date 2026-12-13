@@ -32,13 +32,17 @@ const examples = [
 export function SampleBrief() {
   const [open, setOpen] = useState<number | null>(0);
   const [saved, setSaved] = useState<number[]>([]);
+  const [savedOnly, setSavedOnly] = useState(false);
   return (
     <section id="sample" className="sample">
       <div>
-        <p className="caption">Sample shortlist</p>
-
-        <p className="max-w-xs text-sm leading-relaxed text-[var(--text-secondary)]">
-          Open a role or try saving it here.
+        <h2>
+          Inside your
+          <br /> <em>shortlist.</em>
+        </h2>
+        <p className="example-note">
+          Try these sample roles. Open one to compare the requirements with a
+          sample CV, or bookmark it for later.
         </p>
         <p className="mt-4 text-sm" aria-live="polite">
           {saved.length
@@ -47,8 +51,25 @@ export function SampleBrief() {
         </p>
       </div>
       <div>
+        <div className="role-switch" role="group" aria-label="Sample roles">
+          <button aria-pressed={!savedOnly} onClick={() => setSavedOnly(false)}>
+            All roles
+          </button>
+          <button aria-pressed={savedOnly} onClick={() => setSavedOnly(true)}>
+            Saved ({saved.length})
+          </button>
+        </div>
+        {savedOnly && !saved.length && (
+          <p className="py-6">
+            No bookmarks yet.{" "}
+            <button className="underline" onClick={() => setSavedOnly(false)}>
+              Browse sample roles
+            </button>
+          </p>
+        )}
         {examples.map(([title, company, location, fit, role, reason], i) => {
           const active = saved.includes(i);
+          if (savedOnly && !active) return null;
           return (
             <article key={title}>
               <div className="flex items-center">
@@ -57,7 +78,10 @@ export function SampleBrief() {
                   className="flex flex-1 items-center gap-3 py-5 text-left"
                   onClick={() => setOpen(open === i ? null : i)}
                 >
-                  <span className="fit">{fit}</span>
+                  <span className="fit">
+                    {fit}
+                    <small>CV fit</small>
+                  </span>
                   <span className="flex-1 font-semibold">
                     {title}
                     <small className="block font-normal text-[var(--text-secondary)]">
@@ -65,6 +89,7 @@ export function SampleBrief() {
                     </small>
                   </span>
                   <ChevronDown
+                    aria-hidden
                     size={16}
                     className={open === i ? "rotate-180" : ""}
                   />

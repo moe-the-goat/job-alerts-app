@@ -1,21 +1,17 @@
 import { it, expect } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { Postcard } from "@/components/marketing/postcard";
+import { SampleBrief } from "@/components/marketing/sample-brief";
 import { LlmUsage } from "@/app/admin/_components/llm-usage";
 
-it("turns over the sample and keeps saves local when turned back", () => {
-  render(<Postcard />);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Open a sample shortlist" }),
-  );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Save Backend engineer" }),
-  );
+it("keeps demo saves local and filters the sample shortlist", () => {
+  render(<SampleBrief />);
+  fireEvent.click(screen.getByRole("button", { name: "Save Backend engineer" }));
   expect(screen.getByText("Saved in this demo · 1")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Turn postcard over" }));
-  expect(
-    screen.getByRole("button", { name: "Open a sample shortlist" }),
-  ).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(screen.getByRole("button", { name: "Saved (1)" }));
+  expect(screen.queryByText("Data analyst")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Save Backend engineer" }));
+  fireEvent.click(screen.getByRole("button", { name: "Browse sample roles" }));
+  expect(screen.getByText("Data analyst")).toBeInTheDocument();
 });
 
 it("keeps missing history distinct from an idle day and avoids made-up balances", () => {

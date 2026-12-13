@@ -1,7 +1,8 @@
 @import "tailwindcss";
 @import "./airmail.css";
+@import "./orchard.css";
 
-/* Base tokens. Airmail supplies the application palette. */
+/* Base tokens. Orchard supplies the application palette. */
 :root {
   /* ===== LIGHT value bank ========================================= */
   --lt-mast:        #12233a;   /* masthead / primary dark surface & primary button */

@@ -1,4 +1,3 @@
-import { Postmark } from "@/components/brand/postmark";
 import { Masthead } from "@/components/layout/masthead";
 
 interface AuthShellProps {
@@ -14,7 +13,7 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
       <Masthead variant="back" />
 
       <main className="entry">
-        <div className="entry-print"><div aria-hidden="true" className="arrival" /><Postmark /></div>
+        <div className="entry-print"><div aria-hidden="true" className="arrival" /></div>
         <div className="entry-form animate-fade-in-up">
           <div className="text-left">
             <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">

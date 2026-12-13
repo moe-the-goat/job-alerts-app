@@ -32,6 +32,7 @@ import {
 } from "@/components/workspace/workspace-context";
 import type { FeedbackType, JobWithFeedback } from "../_lib/types";
 import { SeverityBadge, type SeverityKind } from "./severity-badge";
+import { CompareRoles } from "./compare-roles";
 import { CvTailorPanel } from "./cv-tailor-panel";
 
 interface ResultsGridProps {
@@ -82,15 +83,21 @@ export { groupByOrigin };
 
 export function ResultsGrid({ jobs: results }: ResultsGridProps) {
   const [query, setQuery] = React.useState("");
+  const [category, setCategory] = React.useState("All");
+  const [byFit, setByFit] = React.useState(false);
   const sections = React.useMemo(
     () => {
       const term = query.trim().toLowerCase();
       const shown = term ? results.filter(j =>
         [j.title, j.company, j.location].some(s => s?.toLowerCase().includes(term))
       ) : results;
-      return groupResults(shown, (job) => !!job.reviewLead);
+      const filtered = shown.filter(job => category === "All" ||
+        (category === "Review" ? job.reviewLead : !job.reviewLead));
+      // Keep local, global and uncertain leads distinct even when sorting.
+      if (byFit) filtered.sort((a,b) => (b.match_percentage ?? -1) - (a.match_percentage ?? -1));
+      return groupResults(filtered, (job) => !!job.reviewLead);
     },
-    [results, query],
+    [results, query, category, byFit],
   );
   const jobs = React.useMemo(() => sections.flatMap((section) => section.jobs), [sections]);
   const router = useRouter();
@@ -127,8 +134,10 @@ export function ResultsGrid({ jobs: results }: ResultsGridProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [results]);
 
+  const saving = React.useRef(new Set<number>());
   const sendFeedback = React.useCallback(
     async (job: JobWithFeedback, type: FeedbackType, note?: string | null) => {
+      if (saving.current.has(job.id)) return false;
       const current = feedbackByJob[job.id] ?? null;
       const trimmedNote =
         typeof note === "string" && note.trim().length > 0 ? note.trim() : null;
@@ -145,6 +154,7 @@ export function ResultsGrid({ jobs: results }: ResultsGridProps) {
       ) {
         return false;
       }
+      saving.current.add(job.id);
       setErrorByJob((e) => ({ ...e, [job.id]: null }));
       setPendingByJob((p) => ({ ...p, [job.id]: type }));
       // Optimistic: paint the new verdict immediately, roll back on error.
@@ -173,6 +183,7 @@ export function ResultsGrid({ jobs: results }: ResultsGridProps) {
         }));
         return false;
       } finally {
+        saving.current.delete(job.id);
         setPendingByJob((p) => ({ ...p, [job.id]: null }));
       }
     },
@@ -223,6 +234,11 @@ export function ResultsGrid({ jobs: results }: ResultsGridProps) {
   // Keyboard flow: J/K move, Enter expands, A applied, B block, O opens.
   React.useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
+      if (e.defaultPrevented) return;
+      if (e.target instanceof Element) {
+        if (e.target.closest("[role=dialog],[role=menu]")) return;
+        if (e.key === "Enter" && e.target.closest("a,button,summary")) return;
+      }
       if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
       if (jobs.length === 0) return;
       const idx = jobs.findIndex((j) => j.id === focusedId);
@@ -242,7 +258,7 @@ export function ResultsGrid({ jobs: results }: ResultsGridProps) {
           move(idx === -1 ? 0 : -1);
           break;
         case "enter": {
-          if (focusedId === null) return;
+          if (idx < 0) return;
           e.preventDefault();
           setExpandedId((open) => (open === focusedId ? null : focusedId));
           break;
@@ -290,6 +306,18 @@ export function ResultsGrid({ jobs: results }: ResultsGridProps) {
       )}
       data-testid="results-grid"
     >
+      <div className="result-tools">
+        <div className="role-switch" role="group" aria-label="Filter results">
+          {["All", "Approved", "Review"].map(label => (
+            <button key={label} type="button" aria-pressed={category === label}
+              onClick={() => { setCategory(label); setFocusedId(null); setExpandedId(null); }}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="fit-order" aria-pressed={byFit}
+          onClick={() => setByFit(value => !value)}>Highest fit first</button>
+      </div>
       <div className="mb-5 flex items-center justify-between gap-3">
         <label className="shortlist-filter">
           <Search size={16} />
@@ -316,8 +344,11 @@ export function ResultsGrid({ jobs: results }: ResultsGridProps) {
         </Tooltip>
       </div>
 
+      <CompareRoles jobs={jobs} />
       {!jobs.length && <p role="status" className="py-6 text-sm">
-        No jobs match this search. <button className="underline" onClick={() => setQuery("")}>Clear search</button>
+        No roles match these filters. <button className="underline" onClick={() => {
+          setQuery(""); setCategory("All");
+        }}>{category === "All" ? "Clear search" : "Clear filters"}</button>
       </p>}
       {sections.map((section) => (
         <section key={section.label} className="mb-6 last:mb-0">
@@ -470,12 +501,13 @@ const Row = React.memo(function Row({
           />
 
           <div className="flex min-w-0 items-center gap-2">
-            <span className="truncate text-[13px] font-medium text-[var(--text-primary)]">
+            <button type="button" aria-expanded={expanded}
+              className="truncate py-1 text-left text-sm font-medium text-[var(--text-primary)]">
               {job.title ?? "Untitled role"}
               <small className="block truncate font-normal text-[var(--text-secondary)] @[480px]:hidden">
                 {[job.company, job.location].filter(Boolean).join(" · ")}
               </small>
-            </span>
+            </button>
             {severities.map((kind) => (
               <SeverityBadge key={kind} kind={kind} />
             ))}

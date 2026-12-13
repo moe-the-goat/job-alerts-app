@@ -303,3 +303,48 @@ it("filters saved roles by location and restores them without a reload", () => {
   fireEvent.click(screen.getByText("Clear search"));
   expect(screen.getAllByRole("listitem")).toHaveLength(2);
 });
+
+it("prevents conflicting keyboard verdicts while a save is pending", () => {
+  vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+  try {
+    renderGrid([job()]);
+    for (const key of ["j", "a", "b"]) fireEvent.keyDown(window, { key });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(confirm).not.toHaveBeenCalled();
+  } finally { confirm.mockRestore(); }
+});
+
+it("preserves native Enter on links while a job is focused", () => {
+  renderGrid([job()]);
+  fireEvent.keyDown(window, { key: "j" });
+  const link = document.body.appendChild(document.createElement("a"));
+  link.href = "/dashboard/tracker";
+  try { expect(fireEvent.keyDown(link, { key: "Enter" })).toBe(true); }
+  finally { link.remove(); }
+});
+
+it("sorts within eligibility groups and keeps keyboard selection on visible rows", () => {
+  renderGrid([job({ title: "First", match_percentage: 60 }),
+    job({ id: 2, title: "Second", match_percentage: 88 }),
+    job({ id: 3, title: "Check location", reviewLead: true, match_percentage: 95 })]);
+  fireEvent.click(screen.getByRole("button", { name: "Highest fit first" }));
+  expect(screen.getAllByRole("listitem")[0]).toHaveTextContent("Second");
+  fireEvent.click(screen.getByRole("button", { name: "Review" }));
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  fireEvent.keyDown(window, {key:"j"});
+  expect(screen.getByText("Check location").closest("[data-focused]")).not.toBeNull();
+  fireEvent.click(screen.getByRole("button", {name:/Check location/}));
+  expect(screen.getByRole("button", {name:/Check location/})).toHaveAttribute("aria-expanded","true");
+});
+
+it("compares distinct jobs, represents missing scores and swaps duplicate selections", () => {
+  renderGrid([job({title:"One", tech_fit:null}), job({id:2, title:"Two", reviewLead:true})]);
+  fireEvent.click(screen.getByRole("button", {name:"Compare roles"}));
+  expect(screen.getByText("Unknown")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("First role"), {target:{value:"2"}});
+  expect(screen.getByLabelText("Second role")).toHaveValue("1");
+  expect(screen.getByLabelText("First role")).toHaveValue("2");
+  fireEvent.change(screen.getByRole("searchbox"), {target:{value:"One"}});
+  expect(screen.queryByText("Compare roles")).toBeNull();
+});

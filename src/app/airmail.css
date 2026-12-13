@@ -1,30 +1,4 @@
-/* Airmail. Ink and paper carry the working screens, color marks actions. */
-:root:root {
-  --lt-bg-base: #faf8f2;
-  --lt-bg-elevated: #fffefa;
-  --lt-bg-overlay: #efeee8;
-  --lt-bg-hover: #f2f5fc;
-  --lt-text-primary: #10264a;
-  --lt-text-secondary-v: #40526b;
-  --lt-text-tertiary: #53647a;
-  --lt-text-disabled: #647285;
-  --lt-accent-400: #174da8;
-  --lt-accent-500: #194a99;
-  --lt-accent-600: #123e83;
-  --lt-highlight-400: #ff8845;
-  --lt-highlight-500: #b64810;
-  --lt-highlight-600: #a2390d;
-  --lt-warning-400: #925215;
-  --lt-mast: #173f87;
-  --lt-surface-recessed: #edece5;
-  --dk-bg-base: #0b1930;
-  --dk-bg-elevated: #142542;
-  --dk-text-tertiary: #adbed6;
-  --dk-text-secondary-v: #ccd9ec;
-  --dk-mast: #1a498f;
-  --dk-accent-400: #97bfff;
-  --dk-highlight-600: #ffac73;
-}
+/* Shared application shells and interaction states. */
 ::selection {
   background: #ffd2ab;
   color: #112749;
@@ -78,18 +52,6 @@ textarea::placeholder {
   width: 32px;
   height: 32px;
 }
-.edition {
-  max-width: 1280px;
-  margin: auto;
-  padding: 0 24px;
-}
-.cover {
-  display: grid;
-  grid-template-columns: 0.85fr 1.15fr;
-  gap: 5%;
-  align-items: center;
-}
-.cover h1,
 .entry h1,
 .dispatch h1,
 .control-room h1,
@@ -101,21 +63,6 @@ textarea::placeholder {
   letter-spacing: -0.038em;
   line-height: 1.06;
   text-wrap: balance;
-}
-.cover h1 {
-  font-size: clamp(54px, 6.72vw, 96px);
-  line-height: 0.99;
-}
-.cover em {
-  display: block;
-  color: var(--accent-400);
-}
-.cover-copy > p {
-  font-size: clamp(16px, 1.32vw, 19px);
-  line-height: 1.58;
-  max-width: 39ch;
-  margin: 24px 0 32px;
-  color: var(--text-secondary);
 }
 .ink-action {
   display: inline-flex;
@@ -172,7 +119,7 @@ textarea::placeholder {
 }
 .arrival {
   align-self: stretch;
-  background: url(/flight.webp) 76% center/cover;
+  background: url(/grove.webp) 76% center/cover;
   min-height: 0;
 }
 .entry input:not([type="checkbox"]),
@@ -181,7 +128,7 @@ textarea::placeholder {
   font-size: 16px;
 }
 .dispatch {
-  background: #102e61;
+  background: #103e32;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -194,16 +141,14 @@ textarea::placeholder {
   position: absolute;
   inset: 0 0 0 30%;
   z-index: -1;
-  background: url(/flight.webp) center 22% / cover;
+  background: url(/grove.webp) center 22% / cover;
   mask-image: linear-gradient(90deg, transparent, #000 45%);
 }
 .dispatch h1 {
   margin: 6px 0 0;
   font-size: clamp(32px, 3.3vw, 46px);
 }
-.dispatch .caption {
-  color: #ffb579;
-}
+
 .workspace > div:nth-child(2) {
   background: transparent;
   border: 0;
@@ -268,7 +213,6 @@ textarea::placeholder {
   margin-top: 16px;
 }
 @media (max-width: 840px) {
-  .cover,
   .entry {
     grid-template-columns: 1fr;
     gap: 32px;
@@ -284,12 +228,6 @@ textarea::placeholder {
     min-height: 0;
     height: clamp(118px, 28vw, 200px);
     background-position: 62% 24%;
-  }
-  .cover h1 {
-    font-size: clamp(55px, 12vw, 86px);
-  }
-  .cover-copy > p {
-    margin: 18px 0 24px;
   }
   .dispatch {
     padding: 18px;
@@ -317,9 +255,6 @@ textarea::placeholder {
   .wordmark svg {
     width: 27px;
     height: 27px;
-  }
-  .edition {
-    padding-inline: 18px;
   }
   .ink-action {
     padding: 13px 14px;
@@ -359,7 +294,6 @@ textarea::placeholder {
   .dispatch {
     animation: unfold 0.68s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
-  .cover-copy,
   .sample .row-detail-enter,
   .view-pane > div,
   .control-room > div {
@@ -518,146 +452,7 @@ textarea::placeholder {
   }
 }
 
-/* A folded letter and a working reverse side. */
-.air-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--accent-400);
-  padding: 2px 9px;
-  border: 1.5px solid currentColor;
-  font-size: 11px;
-  letter-spacing: 0.13em;
-  font-weight: 700;
-  text-transform: uppercase;
-  transform: rotate(-3deg);
-  margin-bottom: 25px;
-}
-.air-label span {
-  font-size: 14px;
-  letter-spacing: normal;
-}
-.cover {
-  gap: 6%;
-  padding: clamp(65px, 7.5vw, 108px) 12px;
-}
-.cover-copy {
-  padding-left: 8px;
-}
-.cover em {
-  font-family: var(--hand), cursive;
-  font-size: 1.27em;
-  line-height: 0.85;
-  letter-spacing: -0.035em;
-  transform: rotate(-4deg);
-  transform-origin: left;
-}
-.mailpiece {
-  min-width: 0;
-  perspective: 1700px;
-  position: relative;
-  padding: 4px 14px 40px;
-}
-.mailer {
-  position: relative;
-  display: grid;
-  transform-style: preserve-3d;
-  transform: rotate(3deg);
-  transition: transform 0.72s cubic-bezier(0.2, 0.72, 0.19, 1);
-}
-.mail-face,
-.mail-back,
-.entry-print {
-  padding: clamp(12px, 1.2vw, 20px);
-  background: #fff8e7;
-  position: relative;
-  box-shadow:
-    0 22px 44px -24px #2b211972,
-    0 3px 7px #442d111c,
-    0 1px 2px #42341c42;
-}
-.mail-face,
-.mail-back {
-  grid-area: 1/1;
-  min-width: 0;
-  backface-visibility: hidden;
-}
-.mailer[data-open="true"] {
-  transform: rotateY(180deg);
-}
-.mail-face {
-  display: flex;
-  flex-direction: column;
-  padding-bottom: 0;
-  color: #153565;
-}
-.mail-face img {
-  width: 100%;
-  flex: 1 1 0;
-  min-height: 0;
-  object-fit: cover;
-  aspect-ratio: 1.5;
-}
-.mail-caption {
-  font-family: var(--hand), cursive;
-  font-size: clamp(20px, 2vw, 32px);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 5px 4px 9px;
-}
-.mail-caption [lang] {
-  font:
-    600 19px Georgia,
-    serif;
-}
-.postmark {
-  width: 32%;
-  position: absolute;
-  right: -5%;
-  top: -7%;
-  transform: rotate(-14deg);
-  color: #102846;
-  opacity: 0.87;
-  pointer-events: none;
-}
-.mail-back {
-  transform: rotateY(180deg);
-  background: var(--bg-elevated);
-  border-block: 6px solid;
-  border-image: repeating-linear-gradient(
-      -45deg,
-      #e55732 0 14px,
-      #fff8e7 14px 30px,
-      #134283 30px 44px,
-      #fff8e7 44px 60px
-    )
-    6;
-}
-.mail-back .sample {
-  padding: 6px 10px 14px;
-  display: block;
-  border: 0;
-}
-.mail-back .sample > div:first-child {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  padding-bottom: 10px;
-}
-.mail-back .sample > div:first-child p:nth-child(2) {
-  display: none;
-}
-.mail-back .sample [aria-live] {
-  margin: 0;
-  font-size: 12px;
-}
-.mail-back .sample article button {
-  padding-block: 14px;
-}
-.mail-back .sample .row-detail-enter {
-  padding-bottom: 12px;
-}
+/* Demo feedback and signup sequence. */
 .saved-stamp {
   font-size: 11px;
   letter-spacing: 0.07em;
@@ -668,25 +463,6 @@ textarea::placeholder {
   border: 1px solid;
   padding: 3px 6px;
   transform: rotate(-7deg);
-}
-.turn {
-  position: absolute;
-  bottom: -14px;
-  left: 50%;
-  translate: -50% 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  white-space: nowrap;
-  font-weight: 550;
-  font-size: 14px;
-  padding: 10px 15px;
-  color: var(--accent-400);
-  text-decoration: underline;
-  text-underline-offset: 5px;
-}
-.turn:enabled:active {
-  translate: -50% 1px;
 }
 .itinerary {
   border-top: 1px solid var(--border-strong);
@@ -743,10 +519,6 @@ textarea::placeholder {
   border-radius: 0;
   background-position: 76% center;
 }
-.entry-print .postmark {
-  right: -6%;
-  top: -4%;
-}
 .entry-form h1 {
   font-size: clamp(32px, 3.6vw, 50px);
 }
@@ -756,9 +528,7 @@ textarea::placeholder {
 .dispatch h1 {
   letter-spacing: -0.025em;
 }
-.dispatch .caption {
-  color: #ffdb9c;
-}
+
 .application-board {
   scroll-snap-type: x proximity;
   scrollbar-width: thin;
@@ -811,25 +581,11 @@ textarea::placeholder {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .postmark {
-    animation: impress 0.33s 0.45s cubic-bezier(0.2, 0.75, 0.2, 1) backwards;
-  }
   .saved-stamp {
     animation: impress 0.22s ease-out;
   }
-  .mailer[data-open="false"]:has(+ .turn:hover) {
-    transform: rotate(1.8deg) translateY(-5px);
-  }
 }
 @media (max-width: 940px) {
-  .cover {
-    grid-template-columns: 1fr;
-    padding: 42px 0 60px;
-    gap: 38px;
-  }
-  .cover-copy {
-    padding-left: 0;
-  }
   .itinerary ol {
     grid-template-columns: 1fr;
     gap: 26px;
@@ -844,80 +600,16 @@ textarea::placeholder {
   .entry-print .arrival {
     height: auto;
   }
-  .entry-print .postmark {
-    width: 100px;
-    right: -3%;
-  }
 }
 @media (max-width: 600px) {
-  .air-label {
-    margin-bottom: 18px;
-  }
-  .cover {
-    gap: 36px;
-  }
-  .cover-copy > div:last-child {
-    gap: 12px;
-  }
-  .cover-copy > div:last-child span {
-    font-size: 12px;
-  }
-  .mailpiece {
-    padding-inline: 6px;
-  }
-  .mailer[data-open="false"] .mail-back {
-    position: absolute;
-    width: 100%;
-    visibility: hidden;
-  }
-  .mailer[data-open="true"] .mail-face {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-  }
-  .mailer[data-open="true"] .mail-back {
-    position: relative;
-    visibility: visible;
-  }
-  .mail-face img {
-    flex: none;
-  }
-  .mail-caption {
-    padding-block: 3px;
-  }
-  .mail-back .sample {
-    padding: 6px 0;
-    font-size: 14px;
-  }
-  .mail-back .sample > div:first-child {
-    display: block;
-  }
   .saved-stamp {
     font-size: 0;
     border: none;
-  }
-  .mail-back .sample .fit {
-    font-size: 15px;
-  }
-  .postmark {
-    width: 38%;
-    right: -4%;
-    top: -10%;
-  }
-  .turn {
-    bottom: -5px;
   }
 }
 
 .masthead nav a[href="/signup"]:focus-visible {
   outline-color: var(--accent-400);
-}
-.mail-face[inert] .postmark {
-  visibility: hidden;
-}
-.mail-face img {
-  object-position: 50% 25%;
 }
 .shortlist-filter {
   display: flex;
@@ -955,7 +647,7 @@ textarea::placeholder {
   position: absolute;
   inset: 0 0 0 auto;
   width: 29%;
-  background: url(/flight.webp) center 38% / cover;
+  background: url(/grove.webp) center 38% / cover;
   border: 7px solid #fff8e7;
   transform: rotate(1.5deg);
   box-shadow: 0 6px 16px -8px #13233c6b;
@@ -1037,30 +729,6 @@ textarea::placeholder {
   }
 }
 
-.edition {
-  overflow-x: clip;
-}
-.mail-face .postmark {
-  right: -1%;
-  top: -2%;
-  width: 27%;
-}
-@media (max-width: 600px) {
-  .mail-face .postmark {
-    right: 0;
-    top: -2%;
-    width: 32%;
-  }
-  .cover {
-    padding-inline: 0;
-  }
-  .mailpiece {
-    padding-inline: 9px;
-  }
-  .cover h1 {
-    font-size: clamp(46px, 13vw, 72px);
-  }
-}
 .masthead nav [aria-label]:focus-visible {
   outline-color: var(--accent-400);
 }

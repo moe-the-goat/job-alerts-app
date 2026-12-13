@@ -19,7 +19,7 @@ export default async function WorkspaceLayout({
     <WorkspaceProvider>
       <div className="workspace space-y-6">
         <header className="dispatch">
-          <div><p className="caption">Job Alerts</p><h1>Your workspace</h1></div>
+          <div><h1>Your workspace</h1></div>
         </header>
         <StatsStrip
           lastRun={state.lastRun}
