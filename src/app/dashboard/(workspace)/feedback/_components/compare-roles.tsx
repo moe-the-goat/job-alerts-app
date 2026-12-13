@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ChevronDown, Columns2 } from "lucide-react";
+import { fitLabel } from "../_lib/fit-label";
 import type { JobWithFeedback } from "../_lib/types";
 
 type Role = Pick<
@@ -82,7 +83,7 @@ export function CompareRoles({ jobs }: { jobs: Role[] }) {
                   <p className="compare-status">
                     {role.reviewLead ? "Review lead" : "Approved"}
                   </p>
-                  <Score label="CV fit" value={role.match_percentage} />
+                  <Score label={fitLabel(role)} value={role.match_percentage} />
                   <Score label="Technical" value={role.tech_fit} />
                   <Score label="Experience" value={role.experience_fit} />
                   <p>{role.compensation || "Pay not listed"}</p>

@@ -7,6 +7,7 @@ import { Tooltip } from "./tooltip";
 export interface MatchScoreProps {
   /** 0–100 from job_results.match_percentage; null when not AI-scored. */
   score: number | null;
+  label?: string;
   /** Sub-scores for the tooltip breakdown; null entries are omitted. */
   tech?: number | null;
   experience?: number | null;
@@ -42,6 +43,7 @@ function chipClasses(score: number): string {
  */
 export function MatchScore({
   score,
+  label = "Match",
   tech,
   experience,
   logistics,
@@ -73,7 +75,7 @@ export function MatchScore({
     <span
       tabIndex={0}
       role="img"
-      aria-label={`Match ${clamped}%`}
+      aria-label={`${label} ${clamped}%`}
       className={cn(
         "inline-flex min-w-[2.25rem] items-center justify-center rounded-md border px-2 py-[3px]",
         "font-mono text-[12px] font-medium tabular-nums outline-none",

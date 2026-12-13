@@ -348,3 +348,10 @@ it("compares distinct jobs, represents missing scores and swaps duplicate select
   fireEvent.change(screen.getByRole("searchbox"), {target:{value:"One"}});
   expect(screen.queryByText("Compare roles")).toBeNull();
 });
+
+it("does not present unknown hiring eligibility as a zero logistics score", () => {
+  renderGrid([job({reviewLead:true, logistics_fit:0, ai_verdict:"No direct CV overlap verified."})]);
+  fireEvent.focus(screen.getByRole("img"));
+  expect(screen.getByRole("tooltip")).not.toHaveTextContent("Logistics");
+  expect(screen.getByText("Estimated CV fit")).toBeInTheDocument();
+});

@@ -35,6 +35,7 @@ export interface InsightsData {
   topCompanies: CompanyCount[];
   matchBuckets: MatchBucket[];
   hasAnyRun: boolean;
+  unavailable?: boolean;
 }
 
 const WINDOW_DAYS = 30;
@@ -50,9 +51,10 @@ const jeruDay = (at: string | Date): string =>
 
 function axis(): string[] {
   const out: string[] = [];
-  const now = Date.now();
+  // Iterate date labels, not 24-hour intervals across daylight-saving transitions.
+  const today = Date.parse(jeruDay(new Date()) + "T00:00:00Z");
   for (let i = WINDOW_DAYS - 1; i >= 0; i--) {
-    out.push(jeruDay(new Date(now - i * 86_400_000)));
+    out.push(new Date(today - i * 86_400_000).toISOString().slice(0, 10));
   }
   return out;
 }
@@ -73,38 +75,80 @@ type JobRow = {
   ai_evaluated: boolean | null;
   created_at: string;
 };
-type FeedbackRow = { feedback_type: string };
+// Query a stable order in pages below the API row cap. A partial chart
+// would look identical to an accurately measured quiet day.
+async function pages<T>(
+  read: (
+    from: number,
+    to: number,
+  ) => PromiseLike<{
+    data: T[] | null;
+    error?: unknown;
+  }>,
+) {
+  const data: T[] = [];
+  const size = 500;
+  for (let from = 0; ; from += size) {
+    const page = await read(from, from + size - 1);
+    if (page.error || !page.data) throw new Error("Incomplete insights");
+    data.push(...page.data);
+    if (page.data.length < size) return data;
+  }
+}
 
 export async function loadInsights(userId: string): Promise<InsightsData> {
   const supabase = await createClient();
   const days = axis();
   const inWindow = new Set(days);
 
+  // Include one extra UTC day before trimming to Jerusalem dates below.
+  const since = new Date(
+    Date.parse(days[0] + "T00:00:00Z") - 86_400_000,
+  ).toISOString();
   const [runsRes, jobsRes, feedbackRes] = await Promise.allSettled([
-    supabase
-      .from("runs")
-      .select("started_at, status")
-      .eq("user_id", userId)
-      .order("started_at", { ascending: false })
-      .limit(2000)
-      .returns<RunRow[]>(),
-    supabase
-      .from("job_results")
-      .select("company, match_percentage, ai_evaluated, created_at")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false })
-      .limit(10000)
-      .returns<JobRow[]>(),
+    pages<RunRow>((from, to) =>
+      supabase
+        .from("runs")
+        .select("started_at, status")
+        .eq("user_id", userId)
+        .gte("started_at", since)
+        .order("started_at", { ascending: false })
+        .order("id")
+        .range(from, to)
+        .returns<RunRow[]>(),
+    ),
+    pages<JobRow>((from, to) =>
+      supabase
+        .from("job_results")
+        .select("company, match_percentage, ai_evaluated, created_at")
+        .eq("user_id", userId)
+        .gte("created_at", since)
+        .or(
+          "and(ai_evaluated.eq.true,is_valid.eq.true),and(ai_evaluated.eq.false,is_valid.is.null)",
+        )
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, to)
+        .returns<JobRow[]>(),
+    ),
     supabase
       .from("feedback")
-      .select("feedback_type")
+      .select("feedback_type", { head: true, count: "exact" })
       .eq("user_id", userId)
-      .returns<FeedbackRow[]>(),
+      .eq("feedback_type", "applied"),
   ]);
 
-  const runs = runsRes.status === "fulfilled" ? (runsRes.value.data ?? []) : [];
-  const jobs = jobsRes.status === "fulfilled" ? (jobsRes.value.data ?? []) : [];
-  const feedback = feedbackRes.status === "fulfilled" ? (feedbackRes.value.data ?? []) : [];
+  if (
+    runsRes.status === "rejected" ||
+    jobsRes.status === "rejected" ||
+    feedbackRes.status === "rejected" ||
+    feedbackRes.value.error ||
+    feedbackRes.value.count == null
+  ) {
+    return { ...EMPTY, unavailable: true };
+  }
+  const runs = runsRes.value;
+  const jobs = jobsRes.value;
 
   const out: InsightsData = structuredClone(EMPTY);
   out.hasAnyRun = runs.length > 0;
@@ -142,7 +186,7 @@ export async function loadInsights(userId: string): Promise<InsightsData> {
   }
 
   out.totals.runs = days.reduce((n, d) => n + (runsByDay.get(d) ?? 0), 0);
-  out.totals.applied = feedback.filter((f) => f.feedback_type === "applied").length;
+  out.totals.applied = feedbackRes.value.count;
   out.totals.avgMatch = matchN > 0 ? Math.round(matchSum / matchN) : null;
 
   out.daily = days.map((d) => ({
@@ -157,7 +201,10 @@ export async function loadInsights(userId: string): Promise<InsightsData> {
     .slice(0, 8);
 
   const bucketLabels = ["<20", "20–39", "40–59", "60–79", "80–100"];
-  out.matchBuckets = buckets.map((count, i) => ({ label: bucketLabels[i], count }));
+  out.matchBuckets = buckets.map((count, i) => ({
+    label: bucketLabels[i],
+    count,
+  }));
 
   return out;
 }

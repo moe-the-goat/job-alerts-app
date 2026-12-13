@@ -17,7 +17,7 @@ export function InsightsView({ data }: { data: InsightsData }) {
       <div className="insight-counts grid grid-cols-2 sm:grid-cols-4">
         <Stat label={`Runs · ${windowDays}d`} value={totals.runs} />
         <Stat label="Jobs surfaced" value={totals.surfaced} />
-        <Stat label="Applied" value={totals.applied} tone="accent" />
+        <Stat label="Applied · all time" value={totals.applied} tone="accent" />
         <Stat label="Average CV fit" value={totals.avgMatch === null ? "—" : `${totals.avgMatch}%`} />
       </div>
 

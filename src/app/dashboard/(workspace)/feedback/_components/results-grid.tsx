@@ -30,6 +30,7 @@ import {
   isTypingTarget,
   useWorkspace,
 } from "@/components/workspace/workspace-context";
+import { fitLabel } from "../_lib/fit-label";
 import type { FeedbackType, JobWithFeedback } from "../_lib/types";
 import { SeverityBadge, type SeverityKind } from "./severity-badge";
 import { CompareRoles } from "./compare-roles";
@@ -497,7 +498,8 @@ const Row = React.memo(function Row({
             score={job.match_percentage}
             tech={job.tech_fit}
             experience={job.experience_fit}
-            logistics={job.logistics_fit}
+            // Geography is a separate eligibility check. Zero encodes unknown.
+            label={fitLabel(job)}
           />
 
           <div className="flex min-w-0 items-center gap-2">
@@ -538,6 +540,9 @@ const Row = React.memo(function Row({
           <RowMenuButton items={menuItems} />
           {job.reviewLead && job.ai_verdict && (
             <p className="col-start-2 col-end-[-1] mt-1 line-clamp-2 text-[12px] text-[var(--text-secondary)]">
+              {job.match_percentage != null && fitLabel(job) === "Estimated CV fit" && (
+                <strong className="mr-2">Estimated CV fit</strong>
+              )}
               {job.ai_verdict.split("\n", 1)[0]}
             </p>
           )}
