@@ -1,7 +1,7 @@
 /**
  * <RunControls /> — the Quick Actions Run now + Reschedule buttons.
  * Locks: the "N/2 left" badge, disabled-when-exhausted, disabled-while-running,
- * the confirm dialog copy (approx minutes + cancels scheduled run), and that a
+ * the confirm dialog copy (duration, unchanged schedule and quota), and that a
  * successful trigger calls the action + refreshes.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -62,6 +62,8 @@ describe("<RunControls />", () => {
     fireEvent.click(button);
     const dialog = screen.getByRole("dialog", { name: "Run now" });
     expect(within(dialog).getByText(/no daily limit/i)).toBeInTheDocument();
+    expect(dialog).toHaveTextContent(/your scheduled time stays the same/i);
+    expect(dialog).not.toHaveTextContent(/uses one|cancels/i);
   });
 
   it("disables Run now and shows 'running' while a run is in flight", () => {
@@ -83,7 +85,10 @@ describe("<RunControls />", () => {
     fireEvent.click(screen.getByRole("button", { name: /Run now/ }));
     const dialog = screen.getByRole("dialog", { name: "Run now" });
     expect(within(dialog).getByText(/35–40 minutes/)).toBeInTheDocument();
-    expect(within(dialog).getByText(/cancels today/i)).toBeInTheDocument();
+    expect(dialog).toHaveTextContent(/your scheduled time stays the same/i);
+    expect(dialog).toHaveTextContent(/running now uses one/i);
+    expect(dialog).toHaveTextContent(/scheduled searches also count/i);
+    expect(dialog).toHaveTextContent(/midnight in Jerusalem/i);
     expect(within(dialog).getByText(/2 of 2/)).toBeInTheDocument();
   });
 

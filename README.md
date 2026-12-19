@@ -193,7 +193,7 @@ A single admin account (gated by an `ADMIN_USER_ID` env var, so the route and ev
 <details>
 <summary><strong>Manual run — a budgeted run-now button</strong></summary>
 
-The sidebar's run-now button dispatches the worker on demand through a GitHub workflow trigger, governed by a per-user daily run budget counted from local midnight in Jerusalem. A user gets a small number of runs per day; the button shows how many remain, the worker enforces the budget so the web side cannot be tricked into exceeding it, and triggering a manual run stamps it and cancels that day's scheduled one so the two cannot double-spend. There is also a reschedule control for moving the next scheduled run.
+The dashboard’s **Run now** button starts a one-off GitHub workflow without moving the next scheduled search. Manual and scheduled searches share a daily limit that resets at midnight in Jerusalem. The dashboard shows how many runs remain and the worker enforces the limit. Admins can run manual searches beyond this limit. Use **Reschedule** to change the next scheduled time.
 
 </details>
 
