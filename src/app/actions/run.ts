@@ -199,9 +199,7 @@ export async function triggerManualRunAction(): Promise<RunActionState> {
     return { ok: false, error: "A run was just started. Give it a few minutes." };
   }
 
-  // Dispatch the workflow for exactly this user, skipping the due-check and
-  // marking it manual so the worker stamps run_trigger + cancels today's
-  // scheduled tick.
+  // A one-off dispatch bypasses the due check and leaves next_run_at intact.
   const url = `https://api.github.com/repos/${WORKER_OWNER}/${WORKER_REPO}/actions/workflows/${WORKFLOW_FILE}/dispatches`;
   let res: Response;
   try {

@@ -193,14 +193,12 @@ function RunNowDialog({
             </div>
           )}
           <p className="text-[11.5px] leading-relaxed text-[var(--text-tertiary)]">
-            {remaining === null
-              ? "No daily limit for manual runs. Running now "
-              : `You get ${maxRunsPerDay} runs per day. Running now uses one and `}
             <span className="text-[var(--text-secondary)]">
-              cancels today&rsquo;s scheduled run
+              Your scheduled time stays the same.
             </span>{" "}
-            if it hasn&rsquo;t happened yet.
-            {remaining !== null && " The budget resets at midnight."}
+            {remaining === null
+              ? "No daily limit for manual runs."
+              : "Running now uses one of today’s runs. Scheduled searches also count toward your daily limit, which resets at midnight in Jerusalem."}
           </p>
         </div>
 
