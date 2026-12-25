@@ -278,6 +278,7 @@ type RequestRow = {
   created_at: string;
 };
 type RunRow = {
+  review_retry_at?: string | null;
   id: number;
   user_id: string;
   status: string;
@@ -341,11 +342,9 @@ export async function loadAdminAnalytics(): Promise<AdminAnalytics> {
         .from("access_requests")
         .select("email, first_name, last_name, status, created_at")
         .limit(ROW_CAP),
-      admin
-        .from("runs")
-        .select(
-          "id, user_id, status, started_at, ended_at, scraped, filtered, ai_evaluated, approved, lower_ranked, error, run_trigger, email_status, email_error",
-        )
+      (process.env.REVIEW_DISPATCH === "managed"
+          ? admin.from("runs").select("id, user_id, status, started_at, ended_at, scraped, filtered, ai_evaluated, approved, lower_ranked, error, run_trigger, email_status, email_error, review_retry_at")
+          : admin.from("runs").select("id, user_id, status, started_at, ended_at, scraped, filtered, ai_evaluated, approved, lower_ranked, error, run_trigger, email_status, email_error"))
         .order("started_at", { ascending: false })
         .limit(ROW_CAP),
       admin.from("feedback").select("feedback_type, company, submitted_at").limit(ROW_CAP),
@@ -500,6 +499,7 @@ export async function loadAdminAnalytics(): Promise<AdminAnalytics> {
   // 1. Stalled runs — still "running" with no ended_at, started long ago.
   for (const r of runs) {
     if (r.status !== "running" || r.ended_at) continue;
+    if (r.review_retry_at && new Date(r.review_retry_at).getTime() > stallCutoff) continue;
     if (new Date(r.started_at).getTime() > stallCutoff) continue;
     out.health.stalled.push({
       runId: r.id,

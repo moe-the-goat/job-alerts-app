@@ -4,6 +4,8 @@ import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 
 export interface LastRun {
+  pending_reviews?: number | null;
+  review_retry_at?: string | null;
   id: number;
   status: "running" | "success" | "failed" | "skipped";
   started_at: string;
@@ -102,11 +104,9 @@ export const loadDashboardState = cache(async (): Promise<DashboardState> => {
       .select("id", { count: "exact", head: true })
       .eq("user_id", user.id)
       .eq("is_active", true),
-    supabase
-      .from("runs")
-      .select(
-        "id, status, started_at, ended_at, scraped, filtered, ai_evaluated, approved, lower_ranked, email_status",
-      )
+    (process.env.REVIEW_DISPATCH === "managed"
+          ? supabase.from("runs").select("id, status, started_at, ended_at, scraped, filtered, ai_evaluated, approved, lower_ranked, email_status, pending_reviews, review_retry_at")
+          : supabase.from("runs").select("id, status, started_at, ended_at, scraped, filtered, ai_evaluated, approved, lower_ranked, email_status"))
       .eq("user_id", user.id)
       .order("started_at", { ascending: false })
       .limit(1)

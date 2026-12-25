@@ -82,7 +82,11 @@ export function StatsStrip({ lastRun, nextRunAt, pendingDispatchAt }: StatsStrip
               {status === "running" ? "Run in progress" : `Last run · ${statusMeta.label}`}
             </div>
             <div className="text-[11.5px] text-[var(--text-tertiary)]">
-              {status === "running" ? (
+              {status === "running" && lastRun.pending_reviews != null ? (
+                <>{lastRun.pending_reviews > 0
+                  ? `${lastRun.pending_reviews} reviews pending${lastRun.review_retry_at ? " · resumes automatically" : ""}`
+                  : "Preparing results"}</>
+              ) : status === "running" ? (
                 <>
                   running for <ElapsedSince iso={lastRun.started_at} /> · ~35–40 min
                   total
