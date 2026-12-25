@@ -36,6 +36,12 @@ const STAGES = [
     args: ["./node_modules/vitest/vitest.mjs", "run"],
   },
   {
+    name: "inventory",
+    label: "Employer inventory and rotation SQL",
+    cmd: "node",
+    args: ["QA/check-inventory.mjs"],
+  },
+  {
     name: "build",
     label: "Next build",
     cmd: "node",

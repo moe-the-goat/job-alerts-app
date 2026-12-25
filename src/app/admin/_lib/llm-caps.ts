@@ -3,12 +3,12 @@ export const sources = [
   {
     name: "Groq",
     url: "https://console.groq.com/docs/rate-limits",
-    text: "GPT-OSS 120B free tier per organization · 30 requests/min, 1,000/day · 8,000 tokens/min, 200,000/day.",
+    text: "GPT-OSS 120B free tier per organization · 10 requests/min, 100/day · 8,000 tokens/min, 200,000/day. Checked 25 Dec 2026.",
   },
   {
     name: "Cerebras",
     url: "https://inference-docs.cerebras.ai/support/rate-limits",
-    text: "GPT-OSS 120B trial per organization · 5 requests/min · 30,000 uncached and 90,000 total tokens/min · 1M tokens/day.",
+    text: "Trial credits expire after 30 days. No recurring free allowance assumed.",
   },
   {
     name: "Gemini",

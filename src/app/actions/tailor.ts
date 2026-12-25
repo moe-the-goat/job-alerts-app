@@ -138,13 +138,29 @@ export async function tailorCvAction(
   };
   // recreate → structured JSON the templates render; suggestions → plain text.
   const usage: { tokens?: number; headers?: Headers } = {};
+  const prompt = mode === "recreate"
+    ? buildRecreateStructuredPrompt(fullCv, tailorJob)
+    : buildSuggestionsPrompt(fullCv, tailorJob);
+  const output = mode === "recreate" ? RECREATE_MAX_TOKENS : SUGGESTIONS_MAX_TOKENS;
+  const reservation = process.env.REVIEW_DISPATCH === "managed" ? crypto.randomUUID() : null;
+  if (reservation) {
+    try {
+      const { createAdminClient } = await import("@/lib/supabase/admin");
+      const { data, error } = await createAdminClient().rpc("reserve_review_call", {
+        p_id: reservation, p_scope: "groq", p_model: TAILOR_MODEL,
+        p_units: Math.ceil(new TextEncoder().encode(prompt).length / 3) + 64 + output,
+      });
+      if (error || data?.allowed !== true) {
+        return { ok: false, error: "The tailoring service is busy. Please try again later." };
+      }
+    } catch {
+      return { ok: false, error: "Could not check service availability. Please try again later." };
+    }
+  }
   let failed = true;
   let content: string;
   try {
-    content =
-      mode === "recreate"
-        ? await callTailorLlm(buildRecreateStructuredPrompt(fullCv, tailorJob), apiKey, RECREATE_MAX_TOKENS, true, usage)
-        : await callTailorLlm(buildSuggestionsPrompt(fullCv, tailorJob), apiKey, SUGGESTIONS_MAX_TOKENS, false, usage);
+    content = await callTailorLlm(prompt, apiKey, output, mode === "recreate", usage);
     failed = false;
   } catch {
     return { ok: false, error: "The tailoring service is busy right now. Try again in a minute." };
@@ -153,6 +169,13 @@ export async function tailorCvAction(
     try {
       const { createAdminClient } = await import("@/lib/supabase/admin");
       const now = new Date();
+      if (reservation) {
+        const { data } = await createAdminClient().rpc("finish_review_call", {
+          p_id: reservation, p_units: usage.tokens ?? null,
+          p_outcome: failed ? "transient" : "ok", p_delay: failed ? 60 : 0,
+        });
+        if (data !== true) console.warn("Tailoring reservation remains counted.");
+      }
       const remaining = (name: string) => {
         const value = usage.headers?.get("x-ratelimit-remaining-" + name);
         return value && /^\d{1,9}$/.test(value) ? Number(value) : null;

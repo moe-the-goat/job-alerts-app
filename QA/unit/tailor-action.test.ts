@@ -7,6 +7,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const getUserMock = vi.fn();
 const fromMock = vi.fn();
+const rpc = vi.fn();
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({ rpc, from: () => ({ insert: async () => ({ error: null }) }) }),
+}));
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
@@ -81,11 +85,30 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  rpc.mockReset();
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   delete process.env.GROQ_TAILOR_API_KEY;
 });
 
 describe("tailorCvAction", () => {
+  it("reserves a shared call without sending CV data to the ledger", async () => {
+    vi.stubEnv("REVIEW_DISPATCH", "managed");
+    wire({});
+    rpc.mockResolvedValueOnce({ data: { allowed: true } }).mockResolvedValueOnce({ data: true });
+    expect((await tailorCvAction(undefined, fd("suggestions"))).ok).toBe(true);
+    expect(rpc.mock.calls.map(c => c[0])).toEqual(["reserve_review_call", "finish_review_call"]);
+    expect(rpc.mock.calls[1][1].p_id).toBe(rpc.mock.calls[0][1].p_id);
+    expect(JSON.stringify(rpc.mock.calls)).not.toContain("MY REAL CV");
+  });
+
+  it("does not call Groq when shared capacity is unavailable", async () => {
+    vi.stubEnv("REVIEW_DISPATCH", "managed");
+    wire({});
+    rpc.mockResolvedValueOnce({ data: { wait: 9 } });
+    expect((await tailorCvAction(undefined, fd("suggestions"))).ok).toBe(false);
+    expect(fetch).not.toHaveBeenCalled();
+  });
   it("rejects an invalid mode or job id", async () => {
     expect((await tailorCvAction(undefined, fd("nonsense"))).ok).toBe(false);
     expect((await tailorCvAction(undefined, fd("suggestions", "abc"))).ok).toBe(false);
