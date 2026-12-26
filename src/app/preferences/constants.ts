@@ -183,3 +183,9 @@ export const JOB_TYPES = [
   "parttime",
 ] as const;
 export type JobType = (typeof JOB_TYPES)[number];
+export const MOBILITY_QUESTIONS = {
+  willing_to_travel: "Can you travel for work?",
+  willing_to_relocate: "Would you relocate abroad?",
+  needs_visa_sponsorship: "Would you need visa sponsorship to work abroad?",
+} as const;
+export type MobilityPreferences = Record<keyof typeof MOBILITY_QUESTIONS, boolean | null>;
