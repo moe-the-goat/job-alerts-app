@@ -56,6 +56,32 @@ function wireUpsertOk() {
 }
 
 describe("savePreferencesAction", () => {
+  it("saves explicit travel answers for the signed-in user and clears unanswered fields", async () => {
+    wireAuthed("user-abc");
+    wireUpsertOk();
+    const fd = new FormData();
+    fd.append("notification_email", "me@example.com");
+    fd.append("user_id", "other");
+    fd.append("willing_to_travel", "true");
+    fd.append("willing_to_relocate", "false");
+    fd.append("needs_visa_sponsorship", "");
+    const res = await savePreferencesAction(undefined, fd);
+    expect(res.ok).toBe(true);
+    expect(upsertMock.mock.calls[0][0]).toMatchObject({
+      user_id: "user-abc", willing_to_travel: true,
+      willing_to_relocate: false, needs_visa_sponsorship: null,
+    });
+  });
+
+  it("rejects invalid or conflicting mobility answers without saving", async () => {
+    for (const values of [["maybe"], ["true", "false"]]) {
+      const fd = new FormData();
+      fd.append("notification_email", "me@example.com");
+      for (const value of values) fd.append("willing_to_travel", value);
+      expect((await savePreferencesAction(undefined, fd)).ok).toBe(false);
+      expect(upsertMock).not.toHaveBeenCalled();
+    }
+  });
   it("rejects invalid email", async () => {
     wireAuthed();
     const fd = new FormData();

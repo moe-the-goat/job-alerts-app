@@ -11,6 +11,7 @@ import {
   FREQUENCY_HOURS,
   JOB_BOARDS,
   JOB_TYPES,
+  MOBILITY_QUESTIONS,
   selectAutoSearchTerms,
   type ExperienceLevel,
   type FrequencyHours,
@@ -55,6 +56,16 @@ export async function savePreferencesAction(
   const email = String(formData.get("notification_email") ?? "").trim().toLowerCase();
   const freq = Number(formData.get("frequency_hours") ?? 24);
   const isActive = parseBool(formData.get("is_active"));
+  const mobility: Record<string, boolean | null> = {};
+  for (const key of Object.keys(MOBILITY_QUESTIONS)) {
+    const answers = formData.getAll(key);
+    if (!answers.length) continue; // Older clients must preserve saved answers.
+    const [value] = answers;
+    if (answers.length !== 1 || (value !== "" && value !== "true" && value !== "false")) {
+      return { ok: false, error: "Choose Yes, No or It depends for each travel preference." };
+    }
+    mobility[key] = value === "" ? null : value === "true";
+  }
   // Min-match digest threshold: only email jobs scoring at/above this (0 = off).
   const minMatch = clamp(Number(formData.get("min_match_percentage") ?? 0), 0, 100);
   // Target seniority — anything outside the allowlist falls back to "entry".
@@ -81,6 +92,7 @@ export async function savePreferencesAction(
   }
 
   const baseRow = {
+    ...mobility,
     user_id: user.id,
     notification_email: email,
     frequency_hours: freq,

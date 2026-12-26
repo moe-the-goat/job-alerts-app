@@ -91,6 +91,11 @@ export default async function PreferencesPage() {
           initialActive={prefs.is_active}
           initialMinMatch={prefs.min_match_percentage ?? 0}
           initialExperienceLevel={prefs.experience_level ?? "entry"}
+          initialMobility={prefsRes.data && "needs_visa_sponsorship" in prefsRes.data ? {
+            willing_to_travel: prefs.willing_to_travel,
+            willing_to_relocate: prefs.willing_to_relocate,
+            needs_visa_sponsorship: prefs.needs_visa_sponsorship,
+          } : undefined}
           nextRunAt={prefs.next_run_at}
         />
 

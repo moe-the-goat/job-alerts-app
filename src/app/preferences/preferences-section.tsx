@@ -7,6 +7,8 @@ import { savePreferencesAction } from "@/app/actions/preferences";
 import {
   EXPERIENCE_LEVELS,
   FREQUENCY_HOURS,
+  MOBILITY_QUESTIONS,
+  type MobilityPreferences,
   type ExperienceLevel,
   type FrequencyHours,
   type PrefState,
@@ -22,6 +24,7 @@ interface PreferencesSectionProps {
   initialActive: boolean;
   initialMinMatch: number;
   initialExperienceLevel: string;
+  initialMobility?: MobilityPreferences;
   nextRunAt: string | null;
 }
 
@@ -63,6 +66,7 @@ export function PreferencesSection({
   initialActive,
   initialMinMatch,
   initialExperienceLevel,
+  initialMobility,
   nextRunAt,
 }: PreferencesSectionProps) {
   const [state, action] = useActionState<PrefState | undefined, FormData>(
@@ -83,6 +87,7 @@ export function PreferencesSection({
   const [active, setActive] = useState(initialActive);
   const [minMatch, setMinMatch] = useState<number>(nearestPreset(initialMinMatch));
   const [level, setLevel] = useState<ExperienceLevel>(safeInitialLevel);
+  const [mobility, setMobility] = useState(initialMobility);
 
   return (
     <section className="animate-fade-in-up" style={{ animationDelay: "60ms" }}>
@@ -167,6 +172,36 @@ export function PreferencesSection({
           </div>
           <input type="hidden" name="experience_level" value={level} />
         </div>
+
+        {mobility && (
+          <fieldset className="space-y-3">
+            <legend className="text-sm font-medium text-[var(--text-primary)]">
+              Travel and work abroad
+            </legend>
+            <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+              We use your answers to check job requirements. Leave a question open
+              if it depends on the role. We still check where the employer hires.
+            </p>
+            {(Object.keys(MOBILITY_QUESTIONS) as (keyof MobilityPreferences)[]).map((key) => (
+              <label key={key} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span>{MOBILITY_QUESTIONS[key]}</span>
+                <select
+                  name={key}
+                  className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] px-3 py-2"
+                  value={mobility[key] == null ? "" : String(mobility[key])}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setMobility({ ...mobility, [key]: value === "" ? null : value === "true" });
+                  }}
+                >
+                  <option value="">It depends</option>
+                  <option value="true">Yes</option>
+                  <option value="false">No</option>
+                </select>
+              </label>
+            ))}
+          </fieldset>
+        )}
 
         <Switch
           name="is_active"
