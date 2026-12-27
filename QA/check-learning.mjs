@@ -145,6 +145,16 @@ try {
   assert.notEqual((await prefs())[0].learning_revision,edited.learning_revision);
   assert.equal((await prefs())[1].learning_revision,b.learning_revision);
   await db.query("delete from profiles where user_id=$1",[b.user_id]);
+  const countrySql = readFileSync(new URL("../migrations/0039_home_country.sql", import.meta.url), "utf8");
+  await db.exec(countrySql);
+  await db.exec(countrySql);
+  const beforeCountry = (await prefs())[0];
+  assert.equal(beforeCountry.home_country, null);
+  await change("home_country='PS'");
+  const updatedCountry = (await prefs())[0];
+  assert.notEqual(updatedCountry.learning_revision, beforeCountry.learning_revision);
+  await change("home_country='PS'");
+  assert.equal((await prefs())[0].learning_revision, updatedCountry.learning_revision);
   assert.equal(await count(),0);
   console.log("Private search learning checks passed");
   if (process.argv.includes("--benchmark")) {

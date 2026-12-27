@@ -56,6 +56,25 @@ function wireUpsertOk() {
 }
 
 describe("savePreferencesAction", () => {
+  it("saves only valid residence codes and preserves older forms", async () => {
+    wireAuthed("owner");
+    wireUpsertOk();
+    const fd = new FormData();
+    fd.set("notification_email", "test@example.com");
+    for (const code of ["ZZ", "constructor", "PS,US"]) {
+      fd.set("home_country", code);
+      expect((await savePreferencesAction(undefined, fd)).ok).toBe(false);
+    }
+    expect(upsertMock).not.toHaveBeenCalled();
+    for (const code of ["PS", "DE", ""]) {
+      fd.set("home_country", code);
+      await savePreferencesAction(undefined, fd);
+      expect(upsertMock.mock.calls.at(-1)?.[0]).toMatchObject({user_id: "owner", home_country: code || null});
+    }
+    fd.delete("home_country");
+    await savePreferencesAction(undefined, fd);
+    expect(upsertMock.mock.calls.at(-1)?.[0]).not.toHaveProperty("home_country");
+  });
   it("saves explicit travel answers for the signed-in user and clears unanswered fields", async () => {
     wireAuthed("user-abc");
     wireUpsertOk();

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import countries from "@/app/preferences/countries.json";
 import { createClient } from "@/lib/supabase/server";
 // Values + types live in a plain module — a "use server" file may only export
 // async Server Actions, so constants imported from here by client components
@@ -57,6 +58,12 @@ export async function savePreferencesAction(
   const freq = Number(formData.get("frequency_hours") ?? 24);
   const isActive = parseBool(formData.get("is_active"));
   const mobility: Record<string, boolean | null> = {};
+  const choices = formData.getAll("home_country");
+  const country = choices[0];
+  if (choices.length && (choices.length !== 1 || typeof country !== "string" ||
+      (country !== "" && !Object.prototype.hasOwnProperty.call(countries, country)))) {
+    return { ok: false, error: "Choose a country from the list." };
+  }
   for (const key of Object.keys(MOBILITY_QUESTIONS)) {
     const answers = formData.getAll(key);
     if (!answers.length) continue; // Older clients must preserve saved answers.
@@ -92,6 +99,7 @@ export async function savePreferencesAction(
   }
 
   const baseRow = {
+    ...(choices.length ? { home_country: country || null } : {}),
     ...mobility,
     user_id: user.id,
     notification_email: email,
