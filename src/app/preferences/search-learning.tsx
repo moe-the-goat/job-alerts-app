@@ -43,17 +43,20 @@ export function SearchLearning({ initial }: { initial: LearningState | null }) {
     <div className="space-y-3 border-b border-[var(--border-subtle)] pb-5 text-sm text-[var(--text-secondary)]">
       <Switch label="Automatic search learning" checked={saved.enabled} disabled={pending}
         onCheckedChange={on => save(on ? "on" : "off")}
-        description={`After 10 qualifying searches in ${saved.days} days, we can try one extra job title on a board used by an automatic search. Repeated matches and your feedback guide which titles we try.`} />
+        description={`After 10 qualifying searches in ${saved.days} days, recent results can help break ties between comparable matches.`} />
       <div className="space-y-2 pl-12">
         <p>{!saved.enabled ? "Learning is paused. Your next search uses the original order and your manual feedback."
           : saved.count === null ? "Progress unavailable."
-          : saved.count < 10 ? saved.count + " of 10 qualifying searches. The original order is still in use."
+          : saved.count < 10 ? saved.count + " of 10 qualifying searches for ranking. The original order is still in use."
           : "Ready to try alternative titles and break ties between comparable matches."}</p>
+        {saved.enabled && saved.count !== null && saved.count < 10 && (
+          <p className="text-xs">Older matches from three searches and three employers can help us try a related title earlier if they share a skill on your current CV. They don’t advance the ranking counter.</p>
+        )}
         <p className="text-xs">New discoveries compete for the same AI reviews as other jobs. Approved matches appear on your shortlist and follow your usual email threshold. Your saved searches stay unchanged.</p>
         <p className="text-xs">Only successful searches with eligible skill matches count. Pausing keeps recent history. Your feedback and note always apply.</p>
         {confirm ? (
           <div className="space-y-2">
-            <p>Clear automatic history and start over? Your feedback, note and saved searches will stay.</p>
+            <p>Clear automatic history and stop using older matches? Your feedback, note and saved searches will stay.</p>
             <div className="flex gap-4">
               <button type="button" className={button} disabled={pending} onClick={() => save("reset")}>Clear history</button>
               <button type="button" className={button} disabled={pending} onClick={() => setConfirm(false)}>Cancel</button>

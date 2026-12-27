@@ -46,3 +46,10 @@ it("never presents a missing preference as enabled", () => {
   render(<SearchLearning initial={null} />);
   expect(screen.queryByRole("switch")).toBeNull();
 });
+
+it("distinguishes older title evidence from fresh ranking progress", () => {
+  render(<SearchLearning initial={{ ...initial, count: 0 }} />);
+  expect(screen.getByText(/0 of 10 qualifying searches/)).toBeVisible();
+  expect(screen.getByText(/older matches/i)).toBeVisible();
+  expect(screen.getByText(/three employers/i)).toBeVisible();
+});
