@@ -22,6 +22,9 @@ try {
     insert into profiles values (gen_random_uuid()),(gen_random_uuid());
     insert into preferences(user_id) select user_id from profiles;
   `);
+  const initial = readFileSync(new URL("../migrations/0001_initial_schema.sql", import.meta.url),"utf8");
+  await db.exec(initial.match(/create or replace function public\.touch_updated_at\(\)[\s\S]*?\$\$;/)[0]);
+  await db.exec(readFileSync(new URL("../migrations/0004_search_queries_updated_at.sql",import.meta.url),"utf8"));
   const sql = readFileSync(new URL("../migrations/0037_search_learning.sql",import.meta.url),"utf8");
   await db.exec(sql);
   await db.exec(sql);

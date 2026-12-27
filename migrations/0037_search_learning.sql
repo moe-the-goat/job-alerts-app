@@ -83,7 +83,7 @@ create trigger revise_search_learning before update on public.preferences
 create or replace function public.invalidate_search_learning() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  if tg_op='UPDATE' and old is not distinct from new then
+  if tg_op='UPDATE' and (to_jsonb(old)-'updated_at') is not distinct from (to_jsonb(new)-'updated_at') then
     return null;
   end if;
   update public.preferences set learning_revision=gen_random_uuid()
