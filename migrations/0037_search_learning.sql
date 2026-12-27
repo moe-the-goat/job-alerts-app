@@ -1,5 +1,8 @@
 -- One optional, private ranking history. Existing preference RLS controls the switch.
 alter table public.preferences
+  -- Cover ten scheduled intervals, rounded up to the next 30-day block.
+  add column if not exists learning_window_days int generated always as
+    (30 * (1 + (frequency_hours * 10) / 720)) stored,
   add column if not exists search_learning_enabled boolean not null default true,
   add column if not exists learning_revision uuid not null default gen_random_uuid(),
   add column if not exists learning_changed_at timestamptz not null default now();
@@ -33,7 +36,8 @@ begin
     for update of p;
   if not found then raise exception 'Inactive or stale learning run'; end if;
   new.created_at := now();
-  delete from public.search_learning_runs where created_at < now()-interval '30 days';
+  delete from public.search_learning_runs h using public.preferences p
+    where h.user_id=p.user_id and h.created_at < now()-p.learning_window_days*interval '1 day';
   return new;
 end;
 $$;

@@ -13,7 +13,7 @@ try {
       $$ select current_setting('test.uid')::uuid $$;
     create table profiles(user_id uuid primary key, cv_text text, github_summary text);
     create table preferences(user_id uuid primary key references profiles on delete cascade,
-      preference_note text, paths text[], experience_level text, api_hours_old int,
+      preference_note text, paths text[], experience_level text, api_hours_old int, frequency_hours int default 24,
       willing_to_travel boolean, willing_to_relocate boolean, needs_visa_sponsorship boolean);
     create table search_queries(id serial primary key, user_id uuid references profiles on delete cascade, search_term text);
     create table runs(id bigserial primary key, user_id uuid references profiles on delete cascade,
@@ -49,6 +49,20 @@ try {
   await assert.rejects(db.query("select run_id from search_learning_runs"));
   await db.exec("reset role");
   const change = sql => db.query("update preferences set "+sql+" where user_id=$1",[a.user_id]);
+  for (const hours of [1,24,48,168]) {
+    await change("frequency_hours="+hours);
+    const [p] = await prefs();
+    assert.equal(p.learning_window_days, hours===168 ? 90 : 30);
+    assert.ok(p.learning_window_days*24 > 10*hours);
+    assert.equal(p.learning_revision,a.learning_revision);
+  }
+  await db.exec("update search_learning_runs set created_at=now()-interval '70 days'");
+  const fresh = await run(a);
+  await save(a,fresh);
+  assert.deepEqual((await db.query("select run_id from search_learning_runs order by run_id")).rows.map(r=>r.run_id),[one,fresh]);
+  await db.query("delete from runs where id=$1",[fresh]);
+  const nextB = await run(b);
+  await save(b,nextB);
   const count = async () => (await db.query("select count(*)::int n from search_learning_runs")).rows[0].n;
   const inFlight = await run(a);
   await change("search_learning_enabled=false");
@@ -73,6 +87,10 @@ try {
   await db.query("delete from profiles where user_id=$1",[b.user_id]);
   assert.equal(await count(),0);
   console.log("Private search learning checks passed");
+  if (process.argv.includes("--benchmark")) {
+    const { benchmark } = await import("./benchmark-learning.mjs");
+    await benchmark(db);
+  }
 } finally {
   await db.close();
 }
