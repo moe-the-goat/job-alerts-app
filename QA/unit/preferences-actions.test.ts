@@ -56,6 +56,25 @@ function wireUpsertOk() {
 }
 
 describe("savePreferencesAction", () => {
+  it("stores employer board identities only for the signed-in member", async () => {
+    wireAuthed("owner");
+    wireUpsertOk();
+    const fd = new FormData();
+    fd.set("notification_email", "test@example.com");
+    fd.set("user_id", "other");
+    for (const invalid of ["https://linkedin.com/jobs/view/123", "https://jobs.lever.co.fake/example",
+        "https://evil@jobs.ashbyhq.com/test", "https://jobs.ashbyhq.com/example/foo"]) {
+      fd.set("board_links", invalid);
+      expect((await savePreferencesAction(undefined, fd)).ok).toBe(false);
+    }
+    expect(upsertMock).not.toHaveBeenCalled();
+    fd.set("board_links", "https://job-boards.greenhouse.io/acme/jobs/12?ref=secret\nhttps://boards.greenhouse.io/acme");
+    expect((await savePreferencesAction(undefined, fd)).ok).toBe(true);
+    expect(upsertMock.mock.calls.at(-1)?.[0]).toMatchObject({ user_id: "owner", followed_boards: ["greenhouse:acme"] });
+    fd.set("board_links", "");
+    await savePreferencesAction(undefined, fd);
+    expect(upsertMock.mock.calls.at(-1)?.[0].followed_boards).toEqual([]);
+  });
   it("saves only valid residence codes and preserves older forms", async () => {
     wireAuthed("owner");
     wireUpsertOk();

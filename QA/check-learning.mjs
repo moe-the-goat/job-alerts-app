@@ -155,6 +155,18 @@ try {
   assert.notEqual(updatedCountry.learning_revision, beforeCountry.learning_revision);
   await change("home_country='PS'");
   assert.equal((await prefs())[0].learning_revision, updatedCountry.learning_revision);
+  const watch = readFileSync(new URL("../migrations/0041_followed_boards.sql", import.meta.url), "utf8");
+  await db.exec(watch);
+  await db.exec(watch);
+  assert.deepEqual((await prefs())[0].followed_boards, []);
+  await change("followed_boards=array['ashby:example']");
+  const followed = (await prefs())[0];
+  assert.notEqual(followed.learning_revision, updatedCountry.learning_revision);
+  await change("followed_boards=array['ashby:example']");
+  assert.equal((await prefs())[0].learning_revision, followed.learning_revision);
+  await assert.rejects(change("followed_boards=array['https://example.com']"), /check constraint/);
+  await assert.rejects(change("followed_boards=array['ashby:one,lever:two']"), /check constraint/);
+  await assert.rejects(change("followed_boards=array['ashby:a','ashby:b','ashby:c','ashby:d']"), /check constraint/);
   const health = readFileSync(new URL("../migrations/0040_source_health.sql", import.meta.url), "utf8");
   await db.exec(health);
   await db.exec(health);

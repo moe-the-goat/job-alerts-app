@@ -112,6 +112,7 @@ export default async function PreferencesPage() {
           initialMinMatch={prefs.min_match_percentage ?? 0}
           initialExperienceLevel={prefs.experience_level ?? "entry"}
           initialCountry={prefsRes.data?.home_country}
+          initialBoards={prefsRes.data?.followed_boards}
           initialMobility={prefsRes.data && "needs_visa_sponsorship" in prefsRes.data ? {
             willing_to_travel: prefs.willing_to_travel,
             willing_to_relocate: prefs.willing_to_relocate,
