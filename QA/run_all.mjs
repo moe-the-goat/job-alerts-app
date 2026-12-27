@@ -42,6 +42,12 @@ const STAGES = [
     args: ["QA/check-inventory.mjs"],
   },
   {
+    name: "learning",
+    label: "Search learning isolation and reset SQL",
+    cmd: "node",
+    args: ["QA/check-learning.mjs"],
+  },
+  {
     name: "build",
     label: "Next build",
     cmd: "node",
