@@ -38,7 +38,7 @@ export function AiLearningSection({ learnedSummary, initialNote, learning }: AiL
       />
 
       <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-6 space-y-6">
-        <SearchLearning key={learning?.changed} initial={learning ?? null} />
+        <SearchLearning key={JSON.stringify(learning)} initial={learning ?? null} />
         <div>
           <div className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-[var(--text-primary)]">
             <Sparkles className="h-3.5 w-3.5 text-[var(--accent-400)]" />

@@ -69,6 +69,7 @@ export async function loadJobsForRun(
       .eq("run_id", runId)
       .or("and(ai_evaluated.eq.true,is_valid.eq.true),and(ai_evaluated.eq.false,is_valid.is.null)")
       .order("match_percentage", { ascending: false, nullsFirst: false })
+      .order("id", { ascending: true })
       .returns<(JobResult & { ai_evaluated: boolean })[]>(),
     scopedFeedback.returns<FeedbackRow[]>(),
   ]);

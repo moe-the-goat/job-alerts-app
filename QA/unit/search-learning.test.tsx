@@ -4,7 +4,13 @@ import { SearchLearning } from "@/app/preferences/search-learning";
 import { changeLearning } from "@/app/actions/search-learning";
 
 vi.mock("@/app/actions/search-learning", () => ({ changeLearning: vi.fn() }));
-const initial = { enabled: true, revision: "v1", changed: "time", count: 9 };
+const initial = { enabled: true, revision: "v1", changed: "time", count: 9, days: 30 };
+
+it("explains when the weekly window allows a tie break", () => {
+  render(<SearchLearning initial={{ ...initial, days:90, count:10 }} />);
+  expect(screen.getByText(/10 qualifying searches in 90 days/)).toBeVisible();
+  expect(screen.getByText(/Ready to break ties/)).toBeVisible();
+});
 
 it("only switches after a successful save and requires reset confirmation", async () => {
   render(<SearchLearning initial={initial} />);
