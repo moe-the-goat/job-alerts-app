@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { jobSource } from "@/lib/job-source";
 import { useRouter } from "next/navigation";
 import { ExternalLink, MapPin, StickyNote, Trash2, X } from "lucide-react";
 import {
@@ -151,7 +152,7 @@ export function BookmarkCard({ bookmark }: { bookmark: Bookmark }) {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[10.5px] text-[var(--text-tertiary)] transition-colors hover:text-[var(--accent-400)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
           >
-            Open
+            {jobSource(bookmark.job_url) ?? "Open"}
             <ExternalLink className="h-3 w-3" />
           </a>
         )}

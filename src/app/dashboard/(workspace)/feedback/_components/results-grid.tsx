@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { jobSource } from "@/lib/job-source";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -506,6 +507,11 @@ const Row = React.memo(function Row({
             <button type="button" aria-expanded={expanded}
               className="truncate py-1 text-left text-sm font-medium text-[var(--text-primary)]">
               {job.title ?? "Untitled role"}
+              {jobSource(job.job_url) && (
+                <small className="block font-normal text-[var(--text-secondary)]">
+                  via {jobSource(job.job_url)}
+                </small>
+              )}
               <small className="block truncate font-normal text-[var(--text-secondary)] @[480px]:hidden">
                 {[job.company, job.location].filter(Boolean).join(" · ")}
               </small>
@@ -644,7 +650,7 @@ function RowDetail({
             onClick={(e) => e.stopPropagation()}
             className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-500)] px-3 py-1.5 text-[12.5px] font-medium text-white outline-none transition-colors hover:bg-[var(--accent-400)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-base)]"
           >
-            Open job posting
+            {jobSource(job.job_url) ? `View on ${jobSource(job.job_url)}` : "Open job posting"}
             <ExternalLink className="h-3.5 w-3.5" />
             <Kbd keys={["O"]} />
           </a>

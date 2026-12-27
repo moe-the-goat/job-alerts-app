@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { jobSource } from "@/lib/job-source";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -248,6 +249,7 @@ export function UserDetailView({ detail }: { detail: UserDetail }) {
                   {!j.aiEvaluated && <span className="text-[10.5px] text-[var(--text-tertiary)]">review lead</span>}
                   {j.jobUrl && (
                     <a href={j.jobUrl} target="_blank" rel="noopener noreferrer" className="text-[var(--text-tertiary)] hover:text-[var(--accent-400)]">
+                      {jobSource(j.jobUrl)}
                       <ExternalLink className="h-3.5 w-3.5" />
                     </a>
                   )}
