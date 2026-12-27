@@ -1,5 +1,3 @@
-import type { SearchRow } from "./types";
-
 const hosts = {
   greenhouse: "job-boards.greenhouse.io",
   lever: "jobs.lever.co",
@@ -30,13 +28,4 @@ export function boardKeys(text: string): string[] | null {
     keys.add(vendor + ":" + tenant);
   }
   return keys.size <= 3 ? [...keys] : null;
-}
-
-// Only the member's click sends these public search fields to LinkedIn.
-export function linkedinSearch(row: Pick<SearchRow, "search_term" | "location" | "is_remote" | "job_type" | "hours_old">) {
-  const params = new URLSearchParams({ keywords: row.search_term, location: row.location });
-  if (row.is_remote) params.set("f_WT", "2");
-  if (row.job_type) params.set("f_JT", { fulltime: "F", parttime: "P", contract: "C", internship: "I" }[row.job_type]);
-  if (row.hours_old > 0) params.set("f_TPR", "r" + row.hours_old * 3600);
-  return "https://www.linkedin.com/jobs/search/?" + params.toString();
 }

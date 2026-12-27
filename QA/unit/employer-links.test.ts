@@ -1,13 +1,5 @@
 import { expect, it } from "vitest";
-import { boardKeys, boardUrl, linkedinSearch } from "@/app/preferences/employer-links";
-
-it("reuses a search without sharing unrelated profile data", () => {
-  const url = new URL(linkedinSearch({search_term: "C++ & Python", location: "Ramallah",
-    is_remote: true, job_type: "internship", hours_old: 24}));
-  expect(url.origin).toBe("https://www.linkedin.com");
-  expect(Object.fromEntries(url.searchParams)).toEqual({keywords: "C++ & Python", location: "Ramallah",
-    f_WT: "2", f_JT: "I", f_TPR: "r86400"});
-});
+import { boardKeys, boardUrl } from "@/app/preferences/employer-links";
 
 it("normalizes application links and enforces the subscription limit", () => {
   const keys = ["ashby:Sample", "lever:test", "greenhouse:acme"];

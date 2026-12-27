@@ -39,10 +39,7 @@ export function SearchesSection({ initialSearches }: SearchesSectionProps) {
         subtitle="Choose search terms for available job boards. Your career paths also guide matching across employer feeds."
       />
       <p className="mb-4 text-sm leading-relaxed text-[var(--text-secondary)]">
-        LinkedIn searches are saved but paused. Choose Indeed for automated searches or{" "}
-        <a className="underline" href="https://www.linkedin.com/help/linkedin/answer/a511279/job-alerts-on-linkedin">
-          set up alerts on LinkedIn
-        </a>. Those alerts arrive separately.
+        LinkedIn searches are saved but paused. Employer feeds run automatically.
       </p>
 
       <div className="mb-3 flex items-center justify-between gap-3">
