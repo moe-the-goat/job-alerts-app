@@ -31,6 +31,49 @@ try {
   assert.equal((await db.query("select to_regprocedure('public.discovery_leads(bigint)') as fn")).rows[0].fn,null);
   const prefs = async () => (await db.query("select * from preferences order by user_id")).rows;
   const [a,b] = await prefs();
+  await db.exec(`
+    alter table runs add column ai_evaluated int default 1;
+    create table job_results(id serial,run_id bigint,user_id uuid,job_url text,title text,company text,
+      location text,description_excerpt text,ai_verdict text,ai_evaluated boolean default true,
+      is_valid boolean default true,match_percentage int default 85,tech_fit int default 80,
+      experience_fit int default 70,logistics_fit int default 100,suspicious boolean default false,
+      pre_flagged_low_quality boolean default false);
+    create table feedback(user_id uuid,job_url text,company text,feedback_type text);
+    grant select on job_results,feedback to service_role;
+  `);
+  const seedSql = readFileSync(new URL("../migrations/0038_learning_baseline.sql",import.meta.url),"utf8");
+  // Match the original migration epoch at microsecond precision.
+  const epoch = (await db.query("select learning_changed_at::text t from preferences limit 1")).rows[0].t;
+  const migration = seedSql.replaceAll("2026-12-27 02:59:08.747395+00",epoch);
+  await db.exec(migration);
+  await db.exec(migration);
+  const sample = async (owner,age,status="success") => {
+    const id = (await db.query("insert into runs(user_id,status,started_at) values($1,$2,now()-$3*interval '1 day') returning id",
+      [owner.user_id,status,age])).rows[0].id;
+    await db.query(`insert into job_results(run_id,user_id,job_url,company,title,location,description_excerpt,ai_verdict)
+      values($1,$2,'https://example.org/'||$1::bigint::text,'Team','Backend Engineer','Remote',repeat('Python ',20),
+      'The posting advertises worldwide remote work.')`,[id,owner.user_id]);
+    return id;
+  };
+  const seeded = await sample(a,1);
+  await sample(a,35);
+  await sample(a,2,"failed");
+  await sample(b,1);
+  const seeds = async () => {
+    await db.exec("set role service_role");
+    try {
+      return (await db.query("select run_id from learning_seed_candidates where user_id=$1",[a.user_id])).rows.map(r=>r.run_id);
+    } finally { await db.exec("reset role"); }
+  };
+  assert.deepEqual(await seeds(),[seeded]);
+  await db.exec("set role authenticated");
+  await assert.rejects(db.query("select * from learning_seed_candidates"));
+  await db.exec("reset role; set role anon");
+  await assert.rejects(db.query("select * from learning_seed_owners"));
+  await db.exec("reset role");
+  await db.query("insert into feedback values($1,'other','Team','block_company')",[a.user_id]);
+  assert.deepEqual(await seeds(),[]);
+  await db.exec("delete from feedback");
   assert.equal(a.search_learning_enabled,true);
   assert.notEqual(a.learning_revision,b.learning_revision);
   const run = async (owner,status="success") => (await db.query(
@@ -71,11 +114,15 @@ try {
   const count = async () => (await db.query("select count(*)::int n from search_learning_runs")).rows[0].n;
   const inFlight = await run(a);
   await change("search_learning_enabled=false");
+  assert.deepEqual(await seeds(),[]);
   await assert.rejects(save(a,await run(a)));
   await change("search_learning_enabled=true");
+  assert.equal((await seeds()).length,2);
   await assert.rejects(save(a,inFlight));
   assert.equal(await count(),2);
   await change("learning_revision=gen_random_uuid()");
+  await db.exec(migration);
+  assert.deepEqual(await seeds(),[]);
   assert.equal(await count(),1);
   await assert.rejects(save(a,await run(a)));
   const [reset] = await prefs();
