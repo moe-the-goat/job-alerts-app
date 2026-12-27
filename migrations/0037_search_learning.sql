@@ -89,4 +89,22 @@ create trigger reset_learning_on_profile after update of cv_text,github_summary 
 drop trigger if exists reset_learning_on_search on public.search_queries;
 create trigger reset_learning_on_search after insert or update or delete on public.search_queries
   for each row execute function public.invalidate_search_learning();
+-- Return only the selected owner's fresh, unscored public links. Never expose
+-- raw query statistics, feedback, or another user's learning history.
+create or replace function public.discovery_leads(target_run bigint)
+returns table (title text, company text, location text, url text, term text)
+language sql stable security definer set search_path = '' as $$
+  select j->>'title', j->>'company', j->>'location', j->>'url', j->>'term'
+  from public.search_learning_runs h join public.preferences p on p.user_id=h.user_id
+  cross join lateral jsonb_array_elements(h.signals->'leads') j
+  where h.user_id=auth.uid() and h.run_id=target_run and h.revision=p.learning_revision
+    and h.healthy and p.search_learning_enabled and (j->>'expires')::timestamptz > now()
+    and not exists (
+      select 1 from public.feedback f where f.user_id=h.user_id and
+        ((f.feedback_type='block_company' and lower(trim(f.company))=lower(trim(j->>'company')))
+         or f.job_url=j->>'url'))
+  limit 3
+$$;
+revoke all on function public.discovery_leads(bigint) from public, anon;
+grant execute on function public.discovery_leads(bigint) to authenticated;
 notify pgrst, 'reload schema';
