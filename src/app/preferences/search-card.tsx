@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { linkedinSearch } from "./employer-links";
 import { useFormStatus } from "react-dom";
 import {
   AlertCircle,
@@ -124,6 +125,12 @@ function SearchView({
               top {search.results_wanted} · last {search.hours_old}h
             </span>
           </div>
+          {search.is_active && search.sites.includes("linkedin") && (
+            <a href={linkedinSearch(search)} rel="noreferrer noopener" target="_blank"
+              className="mt-3 inline-block text-xs text-[var(--accent-400)] underline underline-offset-4">
+              Open this search on LinkedIn to set an alert
+            </a>
+          )}
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
