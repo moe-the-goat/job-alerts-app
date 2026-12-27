@@ -8,10 +8,12 @@ import type { PrefState } from "./constants";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { SectionHeading } from "./section-heading";
+import { SearchLearning, type LearningState } from "./search-learning";
 
 const MAX_NOTE_LENGTH = 1000;
 
 interface AiLearningSectionProps {
+  learning?: LearningState | null;
   /** Auto-derived summary of what the AI inferred from this user's feedback
    *  (preferences.candidate_preferences). Read-only; regenerated each cycle. */
   learnedSummary: string;
@@ -19,7 +21,7 @@ interface AiLearningSectionProps {
   initialNote: string;
 }
 
-export function AiLearningSection({ learnedSummary, initialNote }: AiLearningSectionProps) {
+export function AiLearningSection({ learnedSummary, initialNote, learning }: AiLearningSectionProps) {
   const [state, action] = useActionState<PrefState | undefined, FormData>(
     savePreferenceNoteAction,
     undefined,
@@ -31,16 +33,16 @@ export function AiLearningSection({ learnedSummary, initialNote }: AiLearningSec
     <section className="animate-fade-in-up" style={{ animationDelay: "120ms" }}>
       <SectionHeading
         step="4"
-        title="How the AI scores you"
-        subtitle="What it has learned from your feedback — and your own steering."
+        title="Search learning and feedback"
+        subtitle="Control automatic ranking and tell the AI what matters to you."
       />
 
       <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-6 space-y-6">
-        {/* Read-only: what the AI learned from feedback */}
+        <SearchLearning key={JSON.stringify(learning)} initial={learning ?? null} />
         <div>
           <div className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-[var(--text-primary)]">
             <Sparkles className="h-3.5 w-3.5 text-[var(--accent-400)]" />
-            What we&apos;ve learned about you
+            Summary of your manual feedback
           </div>
           {summary ? (
             <p className="whitespace-pre-line rounded-lg bg-[var(--surface-recessed)] px-3 py-2.5 text-[12.5px] leading-relaxed text-[var(--text-secondary)] shadow-[var(--shadow-recessed)]">
