@@ -19,14 +19,18 @@ declare
   blocked public.source_health%rowtype;
   stamp timestamptz := clock_timestamp();
 begin
-  if p_wait > 0 then
+  -- A denied request needs an operator to review access and clear the
+  -- row. A transient failure or stale recovery must never release it.
+  if p_wait > 0 or p_wait = -1 then
     insert into public.source_health(host,retry_at)
-    values (p_host,stamp + p_wait * interval '1 second')
+    values (p_host,case when p_wait = -1 then 'infinity'::timestamptz
+                        else stamp + p_wait * interval '1 second' end)
     on conflict(host) do update set retry_at = greatest(source_health.retry_at,excluded.retry_at),
                                    lease_until = null;
   end if;
   select * into blocked from public.source_health where host=p_host for update;
   if not found then return 0; end if;
+  if not isfinite(blocked.retry_at) then return 86400; end if;
   if greatest(blocked.retry_at,blocked.lease_until)>stamp then
     return ceil(extract(epoch from greatest(blocked.retry_at,blocked.lease_until)-stamp))::bigint;
   end if;

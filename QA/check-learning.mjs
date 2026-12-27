@@ -174,6 +174,12 @@ try {
   assert.ok(await permit() > 0);
   await db.query("select source_recovered('example.org',$1)", [ticket]);
   assert.equal(await permit(), 0);
+  assert.equal(await permit(-1), 86400);
+  assert.equal(await permit(60), 86400);
+  await db.query("select source_recovered('example.org',$1)", [ticket]);
+  assert.equal(await permit(), 86400);
+  await db.exec("delete from source_health where host='example.org'");
+  assert.equal(await permit(), 0);
   await db.exec("reset role");
   assert.equal(await count(),0);
   console.log("Private search learning checks passed");
