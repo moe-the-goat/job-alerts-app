@@ -3,6 +3,7 @@ import { AlertCircle, Inbox } from "lucide-react";
 import { loadDashboardState } from "../../_lib/dashboard-state";
 import { ResultsGrid } from "./_components/results-grid";
 import { RunPicker } from "./_components/run-picker";
+import { DiscoveryLeads } from "./_components/discovery-leads";
 import {
   loadJobsForRun,
   loadRecentRuns,
@@ -50,7 +51,10 @@ export default async function FeedbackTab({ searchParams }: FeedbackPageProps) {
 
   const jobs = await loadJobsForRun(state.user.id, activeRun.id);
   if (jobs.length === 0) {
-    return <EmptyRunState runs={runs} activeRun={activeRun} />;
+    return <div className="space-y-5">
+      <EmptyRunState runs={runs} activeRun={activeRun} />
+      <DiscoveryLeads runId={activeRun.id} />
+    </div>;
   }
   const reviewCount = jobs.filter((job) => job.reviewLead).length;
 
@@ -69,6 +73,7 @@ export default async function FeedbackTab({ searchParams }: FeedbackPageProps) {
         </p>
       )}
       <ResultsGrid key={activeRun.id} jobs={jobs} />
+      <DiscoveryLeads runId={activeRun.id} />
     </div>
   );
 }

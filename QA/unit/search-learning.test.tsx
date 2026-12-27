@@ -9,7 +9,7 @@ const initial = { enabled: true, revision: "v1", changed: "time", count: 9, days
 it("explains when the weekly window allows a tie break", () => {
   render(<SearchLearning initial={{ ...initial, days:90, count:10 }} />);
   expect(screen.getByText(/10 qualifying searches in 90 days/)).toBeVisible();
-  expect(screen.getByText(/Ready to break ties/)).toBeVisible();
+  expect(screen.getByText(/Ready to try alternative titles/)).toBeVisible();
 });
 
 it("only switches after a successful save and requires reset confirmation", async () => {

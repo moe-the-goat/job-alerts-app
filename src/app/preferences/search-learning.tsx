@@ -43,12 +43,13 @@ export function SearchLearning({ initial }: { initial: LearningState | null }) {
     <div className="space-y-3 border-b border-[var(--border-subtle)] pb-5 text-sm text-[var(--text-secondary)]">
       <Switch label="Automatic search learning" checked={saved.enabled} disabled={pending}
         onCheckedChange={on => save(on ? "on" : "off")}
-        description={`After 10 qualifying searches in ${saved.days} days, the next search can move an equally scored match up one place based on sources that repeatedly fit your CV and paths. No additional AI calls.`} />
+        description={`After 10 qualifying searches in ${saved.days} days, we can try one extra job title on a board used by an automatic search. Repeated matches and your feedback guide which titles we try. No additional AI calls.`} />
       <div className="space-y-2 pl-12">
         <p>{!saved.enabled ? "Learning is paused. Your next search uses the original order and your manual feedback."
           : saved.count === null ? "Progress unavailable."
           : saved.count < 10 ? saved.count + " of 10 qualifying searches. The original order is still in use."
-          : "Ready to break ties when comparable matches have the same score."}</p>
+          : "Ready to try alternative titles and break ties between comparable matches."}</p>
+        <p className="text-xs">Extra leads appear separately on your shortlist without AI scores. We keep useful titles in rotation and pause unsuccessful ones. Your saved searches stay unchanged.</p>
         <p className="text-xs">Only successful searches with eligible skill matches count. Pausing keeps recent history. Your feedback and note always apply.</p>
         {confirm ? (
           <div className="space-y-2">

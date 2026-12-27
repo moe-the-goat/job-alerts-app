@@ -16,6 +16,7 @@ export async function changeLearning(action: "on" | "off" | "reset", revision: s
     .select("search_learning_enabled,learning_revision,learning_changed_at").maybeSingle();
   if (error || !data) return null;
   revalidatePath("/preferences");
+  revalidatePath("/dashboard/feedback");
   return {
     enabled: data.search_learning_enabled as boolean,
     revision: data.learning_revision as string,
