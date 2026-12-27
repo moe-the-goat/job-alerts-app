@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { jobSource } from "@/lib/job-source";
 import { AlertTriangle, ExternalLink, Globe2, MapPin } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { groupResults } from "@/lib/origin-sections";
@@ -162,7 +163,7 @@ export default async function EmailFeedbackPage({
                     rel="noopener noreferrer"
                     className="mt-2 inline-flex items-center gap-1 text-[12.5px] text-[var(--accent-500)]"
                   >
-                    View posting
+                    {jobSource(job.job_url) ?? "View posting"}
                     <ExternalLink className="h-3 w-3" />
                   </a>
                 )}
