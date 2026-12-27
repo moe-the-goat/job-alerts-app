@@ -155,6 +155,26 @@ try {
   assert.notEqual(updatedCountry.learning_revision, beforeCountry.learning_revision);
   await change("home_country='PS'");
   assert.equal((await prefs())[0].learning_revision, updatedCountry.learning_revision);
+  const health = readFileSync(new URL("../migrations/0040_source_health.sql", import.meta.url), "utf8");
+  await db.exec(health);
+  await db.exec(health);
+  const permit = async (seconds = 0) => Number((await db.query(
+    "select source_permit('example.org',$1) as delay", [seconds])).rows[0].delay);
+  await db.exec("set role authenticated");
+  await assert.rejects(permit(), /permission denied/);
+  await db.exec("reset role; set role service_role");
+  assert.equal(await permit(), 0);
+  assert.equal(await permit(600), 600);
+  assert.ok(await permit(1) > 590);
+  await db.exec("update source_health set retry_at=now()-interval '1 second'");
+  const ticket = await permit();
+  assert.ok(ticket < 0);
+  assert.ok(await permit() > 0);
+  await db.query("select source_recovered('example.org',$1)", [ticket - 1]);
+  assert.ok(await permit() > 0);
+  await db.query("select source_recovered('example.org',$1)", [ticket]);
+  assert.equal(await permit(), 0);
+  await db.exec("reset role");
   assert.equal(await count(),0);
   console.log("Private search learning checks passed");
   if (process.argv.includes("--benchmark")) {

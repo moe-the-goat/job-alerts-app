@@ -4,6 +4,7 @@ import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 
 export interface LastRun {
+  search_counts?: { deferred: number; dashboard_only: number; unscored: number; gap_evidence: number } | null;
   pending_reviews?: number | null;
   review_retry_at?: string | null;
   id: number;
@@ -105,8 +106,8 @@ export const loadDashboardState = cache(async (): Promise<DashboardState> => {
       .eq("user_id", user.id)
       .eq("is_active", true),
     (process.env.REVIEW_DISPATCH === "managed"
-          ? supabase.from("runs").select("id, status, started_at, ended_at, scraped, filtered, ai_evaluated, approved, lower_ranked, email_status, pending_reviews, review_retry_at")
-          : supabase.from("runs").select("id, status, started_at, ended_at, scraped, filtered, ai_evaluated, approved, lower_ranked, email_status"))
+          ? supabase.from("runs").select("id, status, started_at, ended_at, scraped, filtered, ai_evaluated, approved, lower_ranked, email_status, pending_reviews, review_retry_at, search_counts")
+          : supabase.from("runs").select("id, status, started_at, ended_at, scraped, filtered, ai_evaluated, approved, lower_ranked, email_status, search_counts"))
       .eq("user_id", user.id)
       .order("started_at", { ascending: false })
       .limit(1)
@@ -125,8 +126,13 @@ export const loadDashboardState = cache(async (): Promise<DashboardState> => {
   const activeSearches = searchesRes.count ?? 0;
   const isActive = prefs?.is_active ?? false;
   const ready = hasCv && hasPrefs && activeSearches > 0 && isActive;
-  if (lastRunRes.error) throw new Error("Could not load the latest run.");
-  const lastRun = (lastRunRes.data as LastRun | null) ?? null;
+  const result = lastRunRes.error?.message?.includes("search_counts")
+    ? await supabase.from("runs")
+        .select("id, status, started_at, ended_at, scraped, filtered, ai_evaluated, approved, lower_ranked, email_status")
+        .eq("user_id", user.id).order("started_at", { ascending: false }).limit(1).maybeSingle()
+    : lastRunRes;
+  if (result.error) throw new Error("Could not load the latest run.");
+  const lastRun = (result.data as LastRun | null) ?? null;
 
   return {
     user,
