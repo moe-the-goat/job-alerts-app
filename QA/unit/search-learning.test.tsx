@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { SearchLearning } from "@/app/preferences/search-learning";
 import { changeLearning } from "@/app/actions/search-learning";
 
@@ -20,10 +20,12 @@ it("only switches after a successful save and requires reset confirmation", asyn
   vi.mocked(changeLearning).mockResolvedValueOnce(null);
   fireEvent.click(toggle);
   await screen.findByRole("alert");
+  await waitFor(() => expect(toggle).toBeEnabled());
   expect(toggle).toHaveAttribute("aria-checked", "true");
   vi.mocked(changeLearning).mockResolvedValueOnce({ enabled:false, revision:"v1", changed:"t2" });
   fireEvent.click(toggle);
   await screen.findByText(/Learning is paused/);
+  await waitFor(() => expect(screen.getByText("Reset learning")).toBeEnabled());
   expect(toggle).toHaveAttribute("aria-checked", "false");
   fireEvent.click(screen.getByText("Reset learning"));
   fireEvent.click(screen.getByText("Cancel"));
@@ -32,6 +34,7 @@ it("only switches after a successful save and requires reset confirmation", asyn
   vi.mocked(changeLearning).mockResolvedValueOnce({ enabled:false, revision:"v2", changed:"t3" });
   fireEvent.click(screen.getByText("Clear history"));
   await screen.findByText(/History cleared/);
+  await waitFor(() => expect(toggle).toBeEnabled());
   expect(changeLearning).toHaveBeenLastCalledWith("reset", "v1", "t2");
   expect(toggle).toHaveAttribute("aria-checked", "false");
   vi.mocked(changeLearning).mockResolvedValueOnce({ enabled:true, revision:"v2", changed:"t4" });
