@@ -16,7 +16,6 @@ try {
       preference_note text, paths text[], experience_level text, api_hours_old int, frequency_hours int default 24,
       willing_to_travel boolean, willing_to_relocate boolean, needs_visa_sponsorship boolean);
     create table search_queries(id serial primary key, user_id uuid references profiles on delete cascade, search_term text);
-    create table feedback(user_id uuid, company text, feedback_type text, job_url text);
     create table runs(id bigserial primary key, user_id uuid references profiles on delete cascade,
       started_at timestamptz default now(), status text, email_status text);
     grant select on runs,preferences to service_role;
@@ -26,6 +25,7 @@ try {
   const sql = readFileSync(new URL("../migrations/0037_search_learning.sql",import.meta.url),"utf8");
   await db.exec(sql);
   await db.exec(sql);
+  assert.equal((await db.query("select to_regprocedure('public.discovery_leads(bigint)') as fn")).rows[0].fn,null);
   const prefs = async () => (await db.query("select * from preferences order by user_id")).rows;
   const [a,b] = await prefs();
   assert.equal(a.search_learning_enabled,true);
@@ -43,21 +43,11 @@ try {
   await assert.rejects(save(a,one));
   await save(b,two);
   await db.exec("reset role");
-  const sample = JSON.stringify({scope:"private",leads:[
-    {company:"Allowed",url:"https://www.indeed.com/viewjob?jk=123",expires:"2099-01-01T00:00:00+00:00"},
-    {company:"Blocked",url:"https://www.indeed.com/viewjob?jk=234",expires:"2099-01-01T00:00:00+00:00"},
-    {company:"Old",url:"https://www.indeed.com/viewjob?jk=345",expires:"2001-01-01T00:00:00+00:00"}]});
-  await db.query("update search_learning_runs set signals=$1",[sample]);
-  await db.query("insert into feedback values($1,'blocked','block_company','other')",[a.user_id]);
-  const leads = async id => (await db.query("select * from public.discovery_leads($1)",[id])).rows;
   await db.exec(`reset role; set test.uid='${a.user_id}'; set role authenticated`);
   assert.equal((await db.query("select run_id from search_learning_runs")).rows.length,1);
-  assert.deepEqual((await leads(one)).map(r=>r.company),["Allowed"]);
-  assert.equal((await leads(two)).length,0);
   await assert.rejects(db.query("select signals from search_learning_runs"));
   await assert.rejects(db.query("delete from search_learning_runs"));
   await db.exec("reset role; set role anon");
-  await assert.rejects(leads(one));
   await assert.rejects(db.query("select run_id from search_learning_runs"));
   await db.exec("reset role");
   const change = sql => db.query("update preferences set "+sql+" where user_id=$1",[a.user_id]);
@@ -78,7 +68,6 @@ try {
   const count = async () => (await db.query("select count(*)::int n from search_learning_runs")).rows[0].n;
   const inFlight = await run(a);
   await change("search_learning_enabled=false");
-  assert.equal((await leads(one)).length,0);
   await assert.rejects(save(a,await run(a)));
   await change("search_learning_enabled=true");
   await assert.rejects(save(a,inFlight));

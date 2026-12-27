@@ -1,27 +1,23 @@
-import { it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
-import { DiscoveryLeads } from "@/app/dashboard/(workspace)/feedback/_components/discovery-leads";
+import { expect, it, vi } from "vitest";
+import { loadJobsForRun } from "@/app/dashboard/(workspace)/feedback/_lib/feedback-data";
 
-const { rpc } = vi.hoisted(() => ({ rpc:vi.fn() }));
-vi.mock("@/lib/supabase/server", () => ({createClient:async () => ({rpc})}));
+const { from } = vi.hoisted(() => ({ from: vi.fn() }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ from }) }));
 
-it("shows unscored leads separately and rejects unsafe links", async () => {
-  const lead = {url:"https://www.indeed.com/viewjob?jk=abc",title:"Firmware Engineer",
-    company:"Company",location:"Worldwide",term:"firmware engineer"};
-  rpc.mockResolvedValueOnce({data:[lead,{...lead,url:"https://www.indeed.com.evil.org/viewjob?jk=fake"},
-    {...lead,url:"javascript:alert(1)"}]});
-  render(await DiscoveryLeads({runId:21}));
-  expect(rpc).toHaveBeenCalledWith("discovery_leads",{target_run:21});
-  expect(screen.getAllByRole("link")).toHaveLength(1);
-  expect(screen.getByRole("link")).toHaveAttribute("href",lead.url);
-  expect(screen.getByText(/not scored by AI/i)).toBeVisible();
-});
-
-it("leaves the normal dashboard alone if disabled or unavailable", async () => {
-  for (const response of [{data:[]},{error:{code:"missing"}}]) {
-    rpc.mockResolvedValueOnce(response);
-    expect(await DiscoveryLeads({runId:22})).toBeNull();
-  }
-  rpc.mockRejectedValueOnce(new Error("unavailable"));
-  expect(await DiscoveryLeads({runId:22})).toBeNull();
+it("uses normal results, scores and feedback for a learned posting", async () => {
+  const eq = vi.fn().mockReturnThis();
+  from.mockImplementation((table: string) => ({
+    select: vi.fn().mockReturnThis(), eq, or: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(),
+    returns: async () => ({ data: table === "feedback"
+      ? [{ job_result_id: 11, feedback_type: "applied" }]
+      : [{ id: 11, ai_evaluated: true, match_percentage: 92, title: "Firmware Engineer" },
+         { id: 12, ai_evaluated: false, title: "Test Engineer" }] }),
+  }));
+  const jobs = await loadJobsForRun("owner", 42);
+  expect(jobs).toHaveLength(2);
+  expect(jobs[0]).toMatchObject({ id: 11, match_percentage: 92, reviewLead: false, feedback: "applied" });
+  expect(jobs[1].reviewLead).toBe(true);
+  expect(eq).toHaveBeenCalledWith("user_id", "owner");
+  expect(eq).toHaveBeenCalledWith("run_id", 42);
+  expect(eq).toHaveBeenCalledWith("job_results.run_id", 42);
 });
