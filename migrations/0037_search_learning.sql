@@ -17,6 +17,7 @@ create table if not exists public.search_learning_runs (
   signals jsonb not null check (jsonb_typeof(signals) = 'object' and octet_length(signals::text) <= 65536)
 );
 create index if not exists learning_history on public.search_learning_runs(user_id, created_at desc);
+create index if not exists learning_expiry on public.search_learning_runs(created_at);
 alter table public.search_learning_runs enable row level security;
 revoke all on public.search_learning_runs from public, anon, authenticated;
 grant select,insert,delete on public.search_learning_runs to service_role;
@@ -36,8 +37,14 @@ begin
     for update of p;
   if not found then raise exception 'Inactive or stale learning run'; end if;
   new.created_at := now();
-  delete from public.search_learning_runs h using public.preferences p
-    where h.user_id=p.user_id and h.created_at < now()-p.learning_window_days*interval '1 day';
+  -- Keep pruning inactive accounts without blocking other writers on old rows.
+  delete from public.search_learning_runs where run_id in (
+    select h.run_id from public.search_learning_runs h
+    join public.preferences p on h.user_id=p.user_id
+    where h.created_at < now()-interval '30 days'
+      and h.created_at < now()-p.learning_window_days*interval '1 day'
+    order by h.created_at limit 100 for update of h skip locked
+  );
   return new;
 end;
 $$;
@@ -76,6 +83,9 @@ create trigger revise_search_learning before update on public.preferences
 create or replace function public.invalidate_search_learning() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
+  if tg_op='UPDATE' and old is not distinct from new then
+    return null;
+  end if;
   update public.preferences set learning_revision=gen_random_uuid()
     where user_id=case when tg_op='DELETE' then old.user_id else new.user_id end;
   return null;

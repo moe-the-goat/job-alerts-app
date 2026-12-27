@@ -83,6 +83,14 @@ try {
   await save(edited,await run(edited));
   await db.query("insert into search_queries(user_id,search_term) values($1,'Android')",[a.user_id]);
   assert.equal(await count(),1);
+  const [afterInsert] = await prefs();
+  await save(afterInsert,await run(afterInsert));
+  await db.query("update search_queries set search_term=search_term where user_id=$1",[a.user_id]);
+  assert.equal((await prefs())[0].learning_revision,afterInsert.learning_revision);
+  assert.equal(await count(),2);
+  await db.query("update search_queries set search_term='Firmware' where user_id=$1",[a.user_id]);
+  assert.notEqual((await prefs())[0].learning_revision,afterInsert.learning_revision);
+  assert.equal(await count(),1);
   await change("preference_note='Keep remote'");
   assert.notEqual((await prefs())[0].learning_revision,edited.learning_revision);
   assert.equal((await prefs())[1].learning_revision,b.learning_revision);
