@@ -16,6 +16,18 @@ export const metadata: Metadata = {
   title: "Preferences",
 };
 
+async function learningProgress(db: Awaited<ReturnType<typeof createClient>>, owner: string, revision: string) {
+  try {
+    const { count, error } = await db.from("search_learning_runs")
+      .select("run_id", { count: "exact", head: true })
+      .eq("user_id", owner).eq("revision", revision).eq("healthy", true)
+      .gte("created_at", new Date(Date.now() - 30 * 86400000).toISOString());
+    return error ? null : count;
+  } catch {
+    return null;
+  }
+}
+
 export default async function PreferencesPage() {
   const supabase = await createClient();
   const {
@@ -63,6 +75,13 @@ export default async function PreferencesPage() {
     preference_note: "",
   };
   const searches: SearchRow[] = (searchesRes.data ?? []) as SearchRow[];
+  let learning = null;
+  if (typeof prefs.search_learning_enabled === "boolean" && prefs.learning_revision && prefs.learning_changed_at) {
+    learning = {
+      enabled: prefs.search_learning_enabled, revision: prefs.learning_revision,
+      changed: prefs.learning_changed_at, count: await learningProgress(supabase, user.id, prefs.learning_revision),
+    };
+  }
 
   return (
     <AppShell email={user.email}>
@@ -107,6 +126,7 @@ export default async function PreferencesPage() {
 
         <div id="Learning" className="scroll-mt-24" />
         <AiLearningSection
+          learning={learning}
           learnedSummary={prefs.candidate_preferences ?? ""}
           initialNote={prefs.preference_note ?? ""}
         />
