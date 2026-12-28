@@ -117,3 +117,5 @@ try {
 } finally {
   await db.close();
 }
+
+await import("./employer-leads.mjs");
