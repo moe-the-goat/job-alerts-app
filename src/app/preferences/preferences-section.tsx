@@ -4,6 +4,8 @@ import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { AlertCircle, CheckCircle2, Mail, Save } from "lucide-react";
 import { savePreferencesAction } from "@/app/actions/preferences";
+import countries from "./countries.json";
+import { boardKeys, boardUrl } from "./employer-links";
 import {
   EXPERIENCE_LEVELS,
   FREQUENCY_HOURS,
@@ -25,6 +27,8 @@ interface PreferencesSectionProps {
   initialMinMatch: number;
   initialExperienceLevel: string;
   initialMobility?: MobilityPreferences;
+  initialCountry?: string | null;
+  initialBoards?: string[];
   nextRunAt: string | null;
 }
 
@@ -67,6 +71,8 @@ export function PreferencesSection({
   initialMinMatch,
   initialExperienceLevel,
   initialMobility,
+  initialCountry,
+  initialBoards,
   nextRunAt,
 }: PreferencesSectionProps) {
   const [state, action] = useActionState<PrefState | undefined, FormData>(
@@ -88,6 +94,7 @@ export function PreferencesSection({
   const [minMatch, setMinMatch] = useState<number>(nearestPreset(initialMinMatch));
   const [level, setLevel] = useState<ExperienceLevel>(safeInitialLevel);
   const [mobility, setMobility] = useState(initialMobility);
+  const [boardLinks, setBoardLinks] = useState(() => initialBoards?.map(boardUrl).join("\n") ?? "");
 
   return (
     <section className="animate-fade-in-up" style={{ animationDelay: "60ms" }}>
@@ -173,6 +180,37 @@ export function PreferencesSection({
           <input type="hidden" name="experience_level" value={level} />
         </div>
 
+        {initialBoards !== undefined && (
+          <label className="block space-y-2 text-sm">
+            <span className="block font-medium">Follow employers from job alerts</span>
+            <span className="block text-[var(--text-secondary)]">
+              Found a role on LinkedIn or another site? Paste the employer’s Ashby,
+              Greenhouse or Lever application link. We save just the board and check
+              its recent openings during searches. Use up to three boards, one per line.
+              Remove a line to stop following.
+            </span>
+            <textarea rows={3} value={boardLinks}
+              onChange={event => setBoardLinks(event.target.value)} autoComplete="off"
+              placeholder="https://jobs.ashbyhq.com/example"
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] px-3 py-2" />
+            <input type="hidden" name="board_links" value={boardKeys(boardLinks)?.map(boardUrl).join("\n") ?? "invalid"} />
+          </label>
+        )}
+        {initialCountry !== undefined && (
+          <label className="block space-y-2 text-sm">
+            <span className="block font-medium">Country you work from</span>
+            <select name="home_country" defaultValue={initialCountry ?? ""}
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] px-3 py-2">
+              <option value="">Unspecified</option>
+              {Object.entries(countries).sort((a, b) => a[1].localeCompare(b[1], "en")).map(([code, name]) =>
+                <option key={code} value={code}>{name}</option>)}
+            </select>
+            <span className="block text-xs text-[var(--text-secondary)]">
+              We check where employers hire. Changing this restarts automatic learning.
+              Leave it blank to keep country-specific eligibility unverified.
+            </span>
+          </label>
+        )}
         {mobility && (
           <fieldset className="space-y-3">
             <legend className="text-sm font-medium text-[var(--text-primary)]">

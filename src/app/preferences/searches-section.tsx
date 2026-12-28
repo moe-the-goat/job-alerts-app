@@ -36,8 +36,11 @@ export function SearchesSection({ initialSearches }: SearchesSectionProps) {
       <SectionHeading
         step="3"
         title="Searches"
-        subtitle="Each search is one query we send to the job boards. We seed a starter set from your paths — add, edit, or delete any of them."
+        subtitle="Choose search terms for available job boards. Your career paths also guide matching across employer feeds."
       />
+      <p className="mb-4 text-sm leading-relaxed text-[var(--text-secondary)]">
+        LinkedIn searches are saved but paused. Employer feeds run automatically.
+      </p>
 
       <div className="mb-3 flex items-center justify-between gap-3">
         <p className="text-[11.5px] leading-relaxed text-[var(--text-tertiary)]">

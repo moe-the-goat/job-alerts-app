@@ -130,6 +130,18 @@ export function StatsStrip({ lastRun, nextRunAt, pendingDispatchAt }: StatsStrip
         )}
       </div>
       {status === "running" && <RunBar />}
+      {status === "success" && lastRun.search_counts && (
+        <details className="mt-3 text-sm text-[var(--text-secondary)]">
+          <summary className="cursor-pointer">What stayed out of this email?</summary>
+          <p className="mt-2">
+            {lastRun.search_counts.dashboard_only} saved results stayed on your dashboard.
+            {" "}{lastRun.search_counts.deferred} description checks were deferred.
+            {" "}{lastRun.search_counts.unscored} ranked listings received no score.
+          </p>
+          <p>For {lastRun.search_counts.gap_evidence} reviewed listings, we could not verify
+            a connection between your CV and a job duty. These counts may overlap.</p>
+        </details>
+      )}
     </div>
   );
 }
