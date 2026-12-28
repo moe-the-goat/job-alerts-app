@@ -1,6 +1,12 @@
 import { expect, it } from "vitest";
 import { boardKeys, boardUrl } from "@/app/preferences/employer-links";
 
+it.each(["jobs.lever.co", "jobs.ashbyhq.com", "job-boards.greenhouse.io",
+  "boards.greenhouse.io", "job-boards.eu.greenhouse.io"])("rejects incomplete %s links while typing", host => {
+  expect(boardKeys("https://" + host)).toBeNull();
+  expect(boardKeys("https://" + host + "/")).toBeNull();
+});
+
 it("normalizes application links and enforces the subscription limit", () => {
   const keys = ["ashby:Sample", "lever:test", "greenhouse:acme"];
   const links = keys.map(boardUrl);

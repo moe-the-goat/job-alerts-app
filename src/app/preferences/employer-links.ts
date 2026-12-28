@@ -21,7 +21,7 @@ export function boardKeys(text: string): string[] | null {
     const vendor = Object.entries(hosts).find(([, h]) => host === h)?.[0] ??
       (["boards.greenhouse.io", "job-boards.eu.greenhouse.io"].includes(host) ? "greenhouse" : null);
     const [, tenant, ...tail] = link.pathname.replace(/\/$/, "").split("/");
-    if (!vendor || !/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,79}$/.test(tenant) || tenant.includes("..")) return null;
+    if (!vendor || !tenant || !/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,79}$/.test(tenant) || tenant.includes("..")) return null;
     if (tail.length && !(vendor === "greenhouse" ? /^jobs\/\d+$/
       : /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}(?:\/apply|\/application)?$/i)
       .test(tail.join("/"))) return null;
